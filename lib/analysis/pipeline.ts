@@ -130,6 +130,7 @@ async function runSearch(
       return {
         kind: "recoverable",
         reason: `${label}-move search at ply ${ply}: root.fen "${root.fen}" != searched fen "${fen}"`,
+        failureKind: "invalid_evidence",
       };
     }
     return { kind: "ok", root, pv };
@@ -479,7 +480,7 @@ export async function analyzeGame(
       } catch (e) {
         failures.push({
           ply: plyNum,
-          stage: "classification", failureKind: null,
+          stage: "classification", failureKind: "invalid_evidence",
           reason: `Provenance validation failed: ${e instanceof Error ? e.message : String(e)}`,
         });
         prevSearch = null;

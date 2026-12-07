@@ -72,12 +72,25 @@ export class StockfishLichessAdapter implements EngineLayer {
       // Next search within this window fails fast with "rate-limited"
       // (recoverable), avoiding further hammering.
       this.backoffUntil = Date.now() + 60_000;
-      throw new Error("rate-limited");
+      throw new EngineSearchFailure("engine_unavailable", "rate-limited");
     }
     if (!res.ok) throw new EngineSearchFailure("engine_unavailable", `Lichess HTTP ${res.status}`);
 
-    const data = (await res.json()) as LichessCloudEval;
-    if (!data.pvs || data.pvs.length === 0) throw new EngineSearchFailure("invalid_evidence", "Lichess empty pvs");
+    let data: LichessCloudEval;
+    try {
+      data = (await res.json()) as LichessCloudEval;
+    } catch (e) {
+      throw new EngineSearchFailure(
+        "invalid_evidence",
+        `invalid JSON from Lichess: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+    if (!data || !Array.isArray(data.pvs) || data.pvs.length === 0) {
+      throw new EngineSearchFailure("invalid_evidence", "Lichess empty or malformed pvs");
+    }
+    if (!data.pvs[0] || typeof data.pvs[0].moves !== "string") {
+      throw new EngineSearchFailure("invalid_evidence", "Lichess malformed pvs[0].moves");
+    }
 
     const pv0 = data.pvs[0];
     const uciMoves = pv0.moves.split(" ").filter(Boolean);

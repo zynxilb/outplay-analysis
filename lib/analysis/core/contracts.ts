@@ -1185,6 +1185,24 @@ export function validateClassificationOutput(
         `expected inconclusive, got classified quality "${output.quality}"`,
       );
     }
+    if (output.quality !== null) {
+      throw new ContractViolation(
+        "ClassifiedMove",
+        "inconclusive must carry quality=null",
+      );
+    }
+    if (output.mateVerdict !== null) {
+      throw new ContractViolation(
+        "ClassifiedMove",
+        "inconclusive must carry mateVerdict=null",
+      );
+    }
+    if (!output.reason || output.reason.trim().length === 0) {
+      throw new ContractViolation(
+        "ClassifiedMove",
+        "inconclusive must carry a non-empty reason",
+      );
+    }
     if (output.annotations.length !== 0) {
       throw new ContractViolation(
         "ClassifiedMove",
