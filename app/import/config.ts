@@ -14,7 +14,7 @@ export const OPERA_PGN = `[Event "Paris Opera"]
 
 export const ANALYSIS_CONFIG: AnalysisConfig = {
   version: "beta-1",
-  engine: { identity: "sf-19.0.1-lite-single", hashMb: 32, multiPv: 1 },
+  engine: { identity: "lichess-cloud-eval", hashMb: 32, multiPv: 1 },
   budgets: {
     initialDepth: 10,
     refinementDepth: 14,
