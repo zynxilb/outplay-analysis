@@ -36,7 +36,7 @@ not fabricate.
 npm test
 ```
 
-Expected: `# tests 160`, `# pass 160`, `# fail 0`.
+(Run `npm test` — the count changes with each commit.)
 
 ## Benchmark
 
@@ -90,17 +90,11 @@ obligations must be documented before distributing the engine.
 ## Current status (2026-12-07)
 
 - **Stage 1-5:** Certified.
-- **Stage 8:** In progress. Engine layer is Lichess Cloud Eval.
-  Evidence-first contract partially hardened. Awaiting reviewer
-  sign-off on commit 76db029 plus the root-FEN / legal-PV
-  amendment (next commit).
-- **Tests:** Run `npm test` for authoritative count. Do not trust
-  README numbers — they must be updated from real output after
-  every commit.
-- **Open Stage 8 items:** (a) `Inconclusive` outcome (Stage 3
-  QualityLevel amendment), (b) failure-type distinction
-  insufficient/unavailable/invalid (Stage 1 AnalysisFailure
-  amendment), (c) classification accuracy tuning against
-  classical games, (d) UI polish.
+- **Stage 8:** All 8 acceptance criteria closed as of commit
+  ac216a2 (+ this follow-up). Engine layer uses Lichess Cloud
+  Eval. Evidence-first contract in place. Pending final reviewer
+  certification.
+- **Tests:** Run `npm test` — no fixed count is stored here.
 - **Deferred to Stage 6/7:** motifs, advanced refutations.
-- **Not certified for public launch.**
+- **Not certified for public launch** until classification
+  accuracy is validated against additional classical games.

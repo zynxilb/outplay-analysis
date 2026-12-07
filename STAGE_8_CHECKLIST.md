@@ -40,11 +40,11 @@ Base commits: d7e5efb → 76db029 → ba0cfe4 → cae7d60 → (this commit).
 - Failed-ply tests assert no explanation, no localized, no refutation
 
 ### This commit (follow-up to cae7d60 review)
-- README stale test count removed
+- README stale test count removed (this commit)
 - Stricter validateClassificationOutput for inconclusive: quality=null, mateVerdict=null, non-empty reason
 - 429 throws EngineSearchFailure("engine_unavailable", ...)
 - Res.json() wrapped, shape-validated → EngineSearchFailure("invalid_evidence", ...)
-- AbortError preserved (not wrapped as engine failure)
+- AbortError preserved in fetch catch (this commit) (not wrapped as engine failure)
 - Root-FEN mismatch → failureKind: "invalid_evidence"
 - Provenance ContractViolation → failureKind: "invalid_evidence"
 - Real inconclusive test (mock returns non-CP eval on post-move, played != best)
@@ -66,3 +66,20 @@ Base commits: d7e5efb → 76db029 → ba0cfe4 → cae7d60 → (this commit).
 - Stage 7 (advanced refutations): deferred.
 - Public launch: not authorized until classification accuracy is
   validated against additional classical games.
+
+### This commit (follow-up to ac216a2 review)
+- README.md line 39 stale "Expected: # tests 160" removed.
+- README.md Stage 8 status section rewritten (no longer claims
+  in-progress with old blockers).
+- stockfish-lichess.ts fetch catch: AbortError preserved.
+- stockfish-lichess.ts JSON catch: AbortError preserved.
+- New file tests/analysis/lichess-adapter.test.ts (4 tests):
+  - 429 → EngineSearchFailure(engine_unavailable)
+  - malformed JSON → EngineSearchFailure(invalid_evidence)
+  - empty pvs → EngineSearchFailure(invalid_evidence)
+  - abort() → native AbortError preserved (not wrapped)
+
+## Test count
+
+335 → 336 (3 new: real inconclusive, failureKind propagation,
+Nxb5 restoration) → 340 (4 new: Lichess adapter direct tests)

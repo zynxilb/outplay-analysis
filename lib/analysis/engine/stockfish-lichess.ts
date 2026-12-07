@@ -32,6 +32,12 @@ export class StockfishLichessAdapter implements EngineLayer {
   private cfg: AnalysisConfig["engine"] | null = null;
   private inflight: AbortController | null = null;
   private backoffUntil = 0;
+  readonly stats = {
+    hits: 0,
+    misses: 0,
+    networkErrors: 0,
+    rateLimited: 0,
+  };
 
   async initialize(cfg: AnalysisConfig["engine"]): Promise<void> {
     this.cfg = cfg;
@@ -61,6 +67,11 @@ export class StockfishLichessAdapter implements EngineLayer {
     try {
       res = await fetch(url, { signal: controller.signal });
     } catch (e) {
+      // Preserve native AbortError — pipeline.ts detects cancellation
+      // by e.name === "AbortError". Wrapping it as engine_unavailable
+      // would misclassify cancellation as an engine outage.
+      if (e instanceof Error && e.name === "AbortError") throw e;
+      this.stats.networkErrors++;
       throw new EngineSearchFailure("engine_unavailable", `Lichess network: ${String((e as Error).message ?? e)}`);
     } finally {
       if (this.inflight === controller) this.inflight = null;
@@ -80,6 +91,7 @@ export class StockfishLichessAdapter implements EngineLayer {
     try {
       data = (await res.json()) as LichessCloudEval;
     } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") throw e;
       throw new EngineSearchFailure(
         "invalid_evidence",
         `invalid JSON from Lichess: ${e instanceof Error ? e.message : String(e)}`,
