@@ -17,6 +17,7 @@ import type {
 } from "../core/types.ts";
 import type { EngineLayer } from "../core/contracts.ts";
 import { computeConfigHash } from "../core/contracts.ts";
+import { EngineSearchFailure } from "../core/engine-errors.ts";
 
 interface LichessCloudEval {
   fen: string;
@@ -47,7 +48,7 @@ export class StockfishLichessAdapter implements EngineLayer {
       throw Object.assign(new Error("aborted"), { name: "AbortError" });
     }
     if (Date.now() < this.backoffUntil) {
-      throw new Error("rate-limited");
+      throw new EngineSearchFailure("engine_unavailable", "rate-limited (backoff active)");
     }
 
     const url =
@@ -60,12 +61,12 @@ export class StockfishLichessAdapter implements EngineLayer {
     try {
       res = await fetch(url, { signal: controller.signal });
     } catch (e) {
-      throw new Error(`Lichess network: ${String((e as Error).message ?? e)}`);
+      throw new EngineSearchFailure("engine_unavailable", `Lichess network: ${String((e as Error).message ?? e)}`);
     } finally {
       if (this.inflight === controller) this.inflight = null;
     }
 
-    if (res.status === 404) throw new Error("position-not-in-lichess-cloud (recoverable)");
+    if (res.status === 404) throw new EngineSearchFailure("insufficient_evidence", "position-not-in-lichess-cloud");
     if (res.status === 429) {
       // Real 60-second backoff — honor Lichess's rate limit.
       // Next search within this window fails fast with "rate-limited"
@@ -73,14 +74,14 @@ export class StockfishLichessAdapter implements EngineLayer {
       this.backoffUntil = Date.now() + 60_000;
       throw new Error("rate-limited");
     }
-    if (!res.ok) throw new Error(`Lichess HTTP ${res.status}`);
+    if (!res.ok) throw new EngineSearchFailure("engine_unavailable", `Lichess HTTP ${res.status}`);
 
     const data = (await res.json()) as LichessCloudEval;
-    if (!data.pvs || data.pvs.length === 0) throw new Error("Lichess empty pvs");
+    if (!data.pvs || data.pvs.length === 0) throw new EngineSearchFailure("invalid_evidence", "Lichess empty pvs");
 
     const pv0 = data.pvs[0];
     const uciMoves = pv0.moves.split(" ").filter(Boolean);
-    if (uciMoves.length === 0) throw new Error("Lichess empty pv moves");
+    if (uciMoves.length === 0) throw new EngineSearchFailure("invalid_evidence", "Lichess empty pv moves");
 
     const rootEval = this.evalToEvaluation(pv0);
 
@@ -122,9 +123,9 @@ export class StockfishLichessAdapter implements EngineLayer {
         });
       }
     } catch {
-      throw new Error("Lichess PV not replayable");
+      throw new EngineSearchFailure("invalid_evidence", "Lichess PV not replayable");
     }
-    if (moves.length === 0) throw new Error("Lichess PV replay produced no moves");
+    if (moves.length === 0) throw new EngineSearchFailure("invalid_evidence", "Lichess PV replay produced no moves");
 
     const root: AnalysisRoot = {
       id: `lichess-${this.hashFen(fen)}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

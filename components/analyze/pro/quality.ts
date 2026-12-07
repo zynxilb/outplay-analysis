@@ -80,7 +80,8 @@ export const QUALITY_META: Record<MoveQuality, QualityMeta> = {
   },
 };
 
-export function qualityFromClassified(move: ClassifiedMove): MoveQuality {
+export function qualityFromClassified(move: ClassifiedMove): MoveQuality | null {
+  if (move.status !== "classified") return null;
   const annotations = new Set<Annotation>(move.annotations);
   if (annotations.has("BRILLIANT")) return "brilliant";
   if (annotations.has("BOOK")) return "book";

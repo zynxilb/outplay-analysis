@@ -230,6 +230,7 @@ const makeClassified = (s: ReturnType<typeof makeSetup>, overrides: Partial<Clas
   const input = makeClassInput(s);
   const derived = deriveClassification(input, s.cfg);
   return {
+    status: "classified",
     ply: input.ply,
     san: input.san,
     quality: derived.quality,

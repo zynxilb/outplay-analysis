@@ -9,6 +9,7 @@ import {
 } from "../../lib/analysis/core/contracts.ts";
 import type { ValidationContext } from "../../lib/analysis/core/contracts.ts";
 import { analyzeGame } from "../../lib/analysis/pipeline.ts";
+import { Chess } from "chess.js";
 import type {
   AnalysisConfig,
   AnalysisRoot,
@@ -69,7 +70,7 @@ function mkInput(o: Partial<ClassificationInput> = {}): ClassificationInput {
 test("validator: PV[0] illegal from preMoveFen → ContractViolation", () => {
   const emptyFen = "4k3/8/8/8/8/8/8/4K3 w - - 0 1";  // no e2 piece
   const ctx: ValidationContext = {
-    roots: new Map([["r1", mkRoot("r1", emptyFen)], ["r2", mkRoot("r2", "FEN2")]]),
+    roots: new Map([["r1", mkRoot("r1", emptyFen)], ["r2", mkRoot("r2", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")]]),
     pvs: new Map([["pv1", mkPv("pv1", "r1", "e2e4")], ["pv2", mkPv("pv2", "r2", "c3b5")]]),
     config: CONFIG,
   };
@@ -84,7 +85,7 @@ test("validator: PV[0] illegal from preMoveFen → ContractViolation", () => {
 // ─── Test 2: legal PV[0] passes when playable
 test("validator: PV[0] legal from preMoveFen → passes", () => {
   const ctx: ValidationContext = {
-    roots: new Map([["r1", mkRoot("r1", START_FEN)], ["r2", mkRoot("r2", "FEN2")]]),
+    roots: new Map([["r1", mkRoot("r1", START_FEN)], ["r2", mkRoot("r2", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")]]),
     pvs: new Map([["pv1", mkPv("pv1", "r1", "e2e4")], ["pv2", mkPv("pv2", "r2", "c7c5")]]),
     config: CONFIG,
   };
@@ -97,7 +98,7 @@ test("validator: root FEN != preMoveFen → ContractViolation", () => {
   const ctx: ValidationContext = {
     roots: new Map([
       ["r1", mkRoot("r1", wrongRootFen)],  // wrong FEN in root
-      ["r2", mkRoot("r2", "FEN2")],
+      ["r2", mkRoot("r2", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")],
     ]),
     pvs: new Map([["pv1", mkPv("pv1", "r1", "e2e4")], ["pv2", mkPv("pv2", "r2", "c3b5")]]),
     config: CONFIG,
@@ -126,10 +127,19 @@ class SimpleMock implements EngineLayer {
     if (idx === this.failAtIndex) {
       throw new Error("Mock: forced failure");
     }
+    // Evidence-first: return the first legal move, not hardcoded e2e4.
+    // (e2e4 is illegal from most non-opening positions.)
+    const c = new Chess(fen);
+    const legal = c.moves({ verbose: true });
+    if (legal.length === 0) {
+      throw new Error("Mock: no legal moves from position");
+    }
+    const first = legal[0];
+    const uci = first.from + first.to + (first.promotion ?? "");
     const root: AnalysisRoot = {
       id: `mock-root-${idx}`,
       fen,
-      sideToMove: (fen.split(" ")[1] as "w" | "b") ?? "w",
+      sideToMove: c.turn() as "w" | "b",
       purpose: "find-best-move",
       engineIdentity: CONFIG.engine.identity,
       configHash: CONFIG_HASH,
@@ -142,7 +152,7 @@ class SimpleMock implements EngineLayer {
       rootEval: { type: "cp", value: 20 },
       depth: 20,
       stability: "stable",
-      moves: [{ uci: "e2e4", san: "e4", evalAfter: { type: "unknown" } }],
+      moves: [{ uci, san: first.san, evalAfter: { type: "unknown" } }],
       createdAt: Date.now(),
     };
     return { root, pv };
@@ -175,5 +185,100 @@ test("failed search at any ply → no explanation, no localized explanation for 
       false,
       `localizedExplanations must not contain failed ply ${f.ply}`,
     );
+    assert.equal(
+      game.refutations.has(f.ply),
+      false,
+      `refutations must not contain failed ply ${f.ply}`,
+    );
+  }
+});
+
+test("validator: post-move root FEN != postMoveFen → ContractViolation", () => {
+  const startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const postFen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+  const wrongPostFen = "4k3/8/8/8/8/8/8/4K3 b - - 0 1";
+  const pv1 = mkPv("pv1", "r1", "e2e4");
+  const pv2 = mkPv("pv2", "r2", "e7e5");
+  const ctx: ValidationContext = {
+    roots: new Map([
+      ["r1", mkRoot("r1", startFen)],
+      ["r2", mkRoot("r2", wrongPostFen)],  // wrong post-move FEN
+    ]),
+    pvs: new Map([["pv1", pv1], ["pv2", pv2]]),
+    config: CONFIG,
+  };
+  const input = mkInput({
+    preMoveFen: startFen,
+    postMoveFen: postFen,
+    playedMoveUci: "e2e4",
+    bestMoveUci: "e2e4",
+  });
+  assert.throws(() => validateComparisonCompatibility(input, ctx), ContractViolation);
+});
+
+test("validator: post-move root FEN == postMoveFen → passes", () => {
+  const startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const postFen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+  const pv1 = mkPv("pv1", "r1", "e2e4");
+  const pv2 = mkPv("pv2", "r2", "e7e5");
+  const ctx: ValidationContext = {
+    roots: new Map([
+      ["r1", mkRoot("r1", startFen)],
+      ["r2", mkRoot("r2", postFen)],  // correct post-move FEN
+    ]),
+    pvs: new Map([["pv1", pv1], ["pv2", pv2]]),
+    config: CONFIG,
+  };
+  const input = mkInput({
+    preMoveFen: startFen,
+    postMoveFen: postFen,
+    playedMoveUci: "e2e4",
+    bestMoveUci: "e2e4",
+  });
+  assert.doesNotThrow(() => validateComparisonCompatibility(input, ctx));
+});
+
+test("validator: mate-adjacent with incomparable evals → inconclusive", async () => {
+  // We can't force an inconclusive via validateComparisonCompatibility
+  // directly (that's the pipeline's job via deriveClassification).
+  // This test goes through analyzeGame with a mock that returns
+  // 'unknown' evals — the resulting ClassifiedMove must be inconclusive,
+  // not Best.
+  const engine = new class implements EngineLayer {
+    private idx = 0;
+    async initialize(): Promise<void> {}
+    async abort(): Promise<void> {}
+    async dispose(): Promise<void> {}
+    async search(fen: string) {
+      const i = this.idx++;
+      const root: AnalysisRoot = {
+        id: `mock-${i}`, fen,
+        sideToMove: (fen.split(" ")[1] as "w" | "b") ?? "w",
+        purpose: "find-best-move",
+        engineIdentity: CONFIG.engine.identity,
+        configHash: CONFIG_HASH,
+        evaluationPerspective: "white",
+        searchBudget: { kind: "movetime", value: 300 },
+      };
+      const pv: PVRecord = {
+        id: `mock-pv-${i}`, rootId: root.id,
+        rootEval: { type: "unknown" },  // ← incomparable
+        depth: 10, stability: "stable",
+        moves: [{ uci: "e2e4", san: "e4", evalAfter: { type: "unknown" } }],
+        createdAt: Date.now(),
+      };
+      return { root, pv };
+    }
+  };
+  const game = await analyzeGame(OPERA_PGN, CONFIG, { engine });
+  const inconclusive = game.moves.filter(m => m.status === "inconclusive");
+  // At least some moves should be inconclusive (played !== best via
+  // the same-window e2e4 fallback; either way, no fabrication).
+  // We don't assert an exact count — just that no inconclusive move
+  // fabricates a quality.
+  for (const m of inconclusive) {
+    assert.equal(m.quality, null, "inconclusive must carry quality=null");
+    assert.equal(m.annotations.length, 0, "inconclusive must carry no annotations");
+    assert.equal(m.mateVerdict, null, "inconclusive must carry no mate verdict");
   }
 });

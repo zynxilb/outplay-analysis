@@ -372,7 +372,11 @@ export function distanceTier(
 export function deriveClassification(
   input: ClassificationInput,
   config: AnalysisConfig,
-): { quality: QualityLevel; annotations: readonly import("./types").Annotation[] } {
+): {
+  quality: QualityLevel | null;
+  annotations: readonly import("./types").Annotation[];
+  reason?: string;
+} {
   // NaN/Infinity guard
   if (!Number.isFinite(input.epLoss)) {
     throw new ContractViolation(
@@ -424,6 +428,20 @@ export function deriveClassification(
   );
 
   if (verdict === null) {
+    // Inconclusive when neither evaluation is CP (so epLoss/cpLoss carry
+    // no signal) and no mate transition applies. Previously this fell
+    // through to qualityFromEvaluation(0, 0) → Best, which fabricated
+    // a confident classification with no evidence.
+    const bothCp =
+      input.evalBefore.eval.type === "cp" &&
+      input.evalAfterPlayed.eval.type === "cp";
+    if (!bothCp) {
+      return {
+        quality: null,
+        annotations: [],
+        reason: "insufficient evidence: evaluations are not both CP and no mate verdict applies",
+      };
+    }
     return {
       quality: qualityFromEvaluation(input.epLoss, input.cpLoss, config.classification),
       annotations: [...input.annotations],
@@ -605,6 +623,23 @@ export function validateComparisonCompatibility(
       "ComparisonCompatibility",
       `evalBefore root FEN "${beforeRoot.fen}" != input.preMoveFen "${input.preMoveFen}"`,
     );
+  }
+
+  // Symmetric check for post-move root (engine-sourced played eval only).
+  // A rules-sourced terminal has no PV, and its FEN check happens in the
+  // `else` branch below. For engine-sourced played evals, the registered
+  // post-move root's FEN must equal input.postMoveFen.
+  if ("pvId" in input.evalAfterPlayed) {
+    const playedPv = ctx.pvs.get(input.evalAfterPlayed.pvId);
+    if (playedPv) {
+      const playedRoot = ctx.roots.get(playedPv.rootId);
+      if (playedRoot && playedRoot.fen !== input.postMoveFen) {
+        throw new ContractViolation(
+          "ComparisonCompatibility",
+          `evalAfterPlayed root FEN "${playedRoot.fen}" != input.postMoveFen "${input.postMoveFen}"`,
+        );
+      }
+    }
   }
 
   // Validate evalBefore (always engine-sourced)
@@ -1142,6 +1177,29 @@ export function validateClassificationOutput(
     throw new ContractViolation("ClassifiedMove", "evaluation != input.evalAfterPlayed.eval");
 
   const expected = deriveClassification(input, config);
+
+  if (expected.quality === null) {
+    if (output.status !== "inconclusive") {
+      throw new ContractViolation(
+        "ClassifiedMove",
+        `expected inconclusive, got classified quality "${output.quality}"`,
+      );
+    }
+    if (output.annotations.length !== 0) {
+      throw new ContractViolation(
+        "ClassifiedMove",
+        "inconclusive must carry empty annotations",
+      );
+    }
+    return;
+  }
+
+  if (output.status !== "classified") {
+    throw new ContractViolation(
+      "ClassifiedMove",
+      `expected classified "${expected.quality}", got inconclusive`,
+    );
+  }
 
   // Annotation exact set match
   const expSet = new Set(expected.annotations);

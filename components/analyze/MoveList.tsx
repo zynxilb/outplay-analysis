@@ -85,11 +85,11 @@ function MoveChip({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const color = QUALITY_COLOR[move.quality] ?? "#8B8F98";
+  const color = (move.quality ? QUALITY_COLOR[move.quality] : "#8B8F98") ?? "#8B8F98";
   return (
     <button
       onClick={onSelect}
-      title={QUALITY_LABEL[move.quality]}
+      title={move.quality ? QUALITY_LABEL[move.quality] : "لم تُحلل هذه النقلة"}
       className={`flex-1 text-start px-2 py-1 rounded transition-colors ${
         selected ? "bg-[#1F2229]" : "hover:bg-[#1A1B1F]"
       }`}

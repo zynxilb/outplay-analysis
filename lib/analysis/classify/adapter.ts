@@ -43,13 +43,28 @@ class DefaultClassificationLayer implements ClassificationLayer {
     // deriveClassification may throw for terminal draws (unsupported) or
     // for search inconsistencies (gained mate). Let it propagate — the
     // pipeline records a failure for this ply.
-    const { quality, annotations } = deriveClassification(input, config);
+    const result = deriveClassification(input, config);
 
     const playedEval = input.evalAfterPlayed.eval;
 
     // toExpectedScore signature is Evaluation (not AnyEvaluation); terminal
     // evaluations return null via the `if type !== 'cp'` guard. Cast is safe.
     const expectedScore = evalLayer.toExpectedScore(playedEval as Evaluation);
+
+    if (result.quality === null) {
+      return {
+        status: "inconclusive",
+        ply: input.ply,
+        san: input.san,
+        quality: null,
+        annotations: [],
+        evaluation: playedEval,
+        expectedScore,
+        mateVerdict: null,
+        classificationVersion: config.version,
+        reason: result.reason ?? "insufficient evidence",
+      };
+    }
 
     // MateTransition: only present when there is an actual mate verdict.
     // Suppress when played === PV[0]: a "delayed"/"lost" verdict on the
@@ -79,10 +94,11 @@ class DefaultClassificationLayer implements ClassificationLayer {
         };
 
     return {
+      status: "classified",
       ply: input.ply,
       san: input.san,
-      quality,
-      annotations,
+      quality: result.quality,
+      annotations: [...input.annotations],
       evaluation: playedEval,
       expectedScore,
       mateVerdict,

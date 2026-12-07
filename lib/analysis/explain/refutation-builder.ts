@@ -79,6 +79,7 @@ export function buildRefutations(
 ): Map<number, RefutationLine> {
   const result = new Map<number, RefutationLine>();
   for (const move of game.moves) {
+    if (move.status !== "classified") continue;
     if (!isMistakeOrBlunder(move)) continue;
     const prePvId = plyToPrePvId.get(move.ply);
     if (!prePvId) continue;

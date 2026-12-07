@@ -38,6 +38,8 @@ export function QualityBreakdown({
 
   const counts = new Map<QualityLevel, number>();
   for (const m of moves) {
+    if (m.status !== "classified") continue;
+    if (m.quality === null) continue;
     counts.set(m.quality, (counts.get(m.quality) ?? 0) + 1);
   }
 

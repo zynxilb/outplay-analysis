@@ -47,6 +47,7 @@ import { buildEvidenceGraph } from "./explain/graph-builder.ts";
 import { planExplanations } from "./explain/planner.ts";
 import { StockfishAdapter } from "./engine/stockfish.ts";
 import { createClassificationLayer } from "./classify/adapter.ts";
+import { EngineSearchFailure } from "./core/engine-errors.ts";
 
 // ═══════════════════════════════════════════════════════════
 // Types
@@ -113,7 +114,7 @@ type SearchOutcome =
   | { readonly kind: "ok"; readonly root: AnalysisRoot; readonly pv: PVRecord }
   | { readonly kind: "aborted" }
   | { readonly kind: "fatal"; readonly reason: string }
-  | { readonly kind: "recoverable"; readonly reason: string };
+  | { readonly kind: "recoverable"; readonly reason: string; readonly failureKind?: "insufficient_evidence" | "engine_unavailable" | "invalid_evidence" | null };
 
 async function runSearch(
   engine: EngineLayer,
@@ -136,6 +137,13 @@ async function runSearch(
     if (isAbortError(e)) return { kind: "aborted" };
     const msg = e instanceof Error ? e.message : String(e);
     if (isFatalError(e)) return { kind: "fatal", reason: msg };
+    if (e instanceof EngineSearchFailure) {
+      return {
+        kind: "recoverable",
+        reason: msg,
+        failureKind: e.failureKind,
+      };
+    }
     return { kind: "recoverable", reason: msg };
   }
 }
@@ -231,7 +239,7 @@ export function localizeAll(
       if (localized !== null) result.set(ply, localized);
     } catch (e) {
       if (e instanceof ContractViolation) {
-        failures.push({ ply, stage: "explanation", reason: e.detail });
+        failures.push({ ply, stage: "explanation", failureKind: null, reason: e.detail });
       } else {
         throw e;
       }
@@ -259,6 +267,7 @@ export async function analyzeGame(
     failures.push({
       ply: 0,
       stage: "search",
+      failureKind: null,
       reason: "Analysis cancelled before start",
     });
     return emptyResult(pgn, config, failures);
@@ -272,6 +281,7 @@ export async function analyzeGame(
     failures.push({
       ply: 0,
       stage: "pgn_parse",
+      failureKind: null,
       reason: e instanceof Error ? e.message : String(e),
     });
     return emptyResult(pgn, config, failures);
@@ -291,7 +301,7 @@ export async function analyzeGame(
   } catch (e) {
     failures.push({
       ply: 0,
-      stage: "search",
+      stage: "search", failureKind: null,
       reason: `Engine initialize failed: ${e instanceof Error ? e.message : String(e)}`,
     });
     return emptyResult(pgn, config, failures);
@@ -315,7 +325,7 @@ export async function analyzeGame(
       if (signal?.aborted) {
         failures.push({
           ply: positions[i].ply,
-          stage: "search",
+          stage: "search", failureKind: null,
           reason: `Analysis cancelled before ply ${positions[i + 1].ply}`,
         });
         stopped = true;
@@ -333,18 +343,18 @@ export async function analyzeGame(
       if (!preSearch) {
         const outcome = await runSearchWithCancellation(engine, signal, fromPos.fen, budget, "pre", plyNum);
         if (outcome.kind === "aborted") {
-          failures.push({ ply: plyNum, stage: "search", reason: `Analysis cancelled during pre-move search` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: null, reason: `Analysis cancelled during pre-move search` });
           stopped = true;
           break;
         }
         if (outcome.kind === "fatal") {
-          failures.push({ ply: plyNum, stage: "search", reason: `Fatal engine failure during pre-move search: ${outcome.reason}` });
-          failures.push({ ply: plyNum, stage: "search", reason: `Fatal engine failure; stopping analysis` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: "engine_unavailable", reason: `Fatal engine failure during pre-move search: ${outcome.reason}` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: "engine_unavailable", reason: `Fatal engine failure; stopping analysis` });
           stopped = true;
           break;
         }
         if (outcome.kind === "recoverable") {
-          failures.push({ ply: plyNum, stage: "search", reason: `Pre-move search failed: ${outcome.reason}` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: outcome.failureKind ?? null, reason: `Pre-move search failed: ${outcome.reason}` });
           prevSearch = null;
           continue;
         }
@@ -369,7 +379,7 @@ export async function analyzeGame(
             rulesSource: "chess.js",
           });
         } catch (e) {
-          failures.push({ ply: plyNum, stage: "terminal_validation", reason: e instanceof Error ? e.message : String(e) });
+          failures.push({ ply: plyNum, stage: "terminal_validation", failureKind: null, reason: e instanceof Error ? e.message : String(e) });
           prevSearch = null;
           continue;
         }
@@ -377,18 +387,18 @@ export async function analyzeGame(
       } else {
         const outcome = await runSearchWithCancellation(engine, signal, toPos.fen, budget, "post", plyNum);
         if (outcome.kind === "aborted") {
-          failures.push({ ply: plyNum, stage: "search", reason: `Analysis cancelled during post-move search` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: null, reason: `Analysis cancelled during post-move search` });
           stopped = true;
           break;
         }
         if (outcome.kind === "fatal") {
-          failures.push({ ply: plyNum, stage: "search", reason: `Fatal engine failure during post-move search: ${outcome.reason}` });
-          failures.push({ ply: plyNum, stage: "search", reason: `Fatal engine failure; stopping analysis` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: "engine_unavailable", reason: `Fatal engine failure during post-move search: ${outcome.reason}` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: null, reason: `Fatal engine failure; stopping analysis` });
           stopped = true;
           break;
         }
         if (outcome.kind === "recoverable") {
-          failures.push({ ply: plyNum, stage: "search", reason: `Post-move search failed: ${outcome.reason}` });
+          failures.push({ ply: plyNum, stage: "search", failureKind: outcome.failureKind ?? null, reason: `Post-move search failed: ${outcome.reason}` });
           prevSearch = null;
           continue;
         }
@@ -438,6 +448,7 @@ export async function analyzeGame(
         failures.push({
           ply: plyNum,
           stage: "search",
+          failureKind: null,
           reason: `Missing PV[0] — cannot classify without a verified engine best move`,
         });
         prevSearch = null;
@@ -468,7 +479,7 @@ export async function analyzeGame(
       } catch (e) {
         failures.push({
           ply: plyNum,
-          stage: "classification",
+          stage: "classification", failureKind: null,
           reason: `Provenance validation failed: ${e instanceof Error ? e.message : String(e)}`,
         });
         prevSearch = null;
@@ -481,11 +492,11 @@ export async function analyzeGame(
         moves.push(classified);
       } catch (e) {
         if (isAbortError(e)) {
-          failures.push({ ply: plyNum, stage: "classification", reason: `Analysis cancelled during classification` });
+          failures.push({ ply: plyNum, stage: "classification", failureKind: null, reason: `Analysis cancelled during classification` });
           stopped = true;
           break;
         }
-        failures.push({ ply: plyNum, stage: "classification", reason: e instanceof Error ? e.message : String(e) });
+        failures.push({ ply: plyNum, stage: "classification", failureKind: null, reason: e instanceof Error ? e.message : String(e) });
         prevSearch = null;
         continue;
       }
@@ -494,6 +505,13 @@ export async function analyzeGame(
       // Fail-soft: extraction failure is recorded, not fatal.
       try {
         const classified = moves[moves.length - 1];
+        // Inconclusive moves carry no comparable evidence. Skip fact
+        // extraction — the pipeline already recorded why (via the
+        // absence of a ClassifiedMove with status=classified).
+        if (classified.status !== "classified") {
+          prevSearch = postSearch;
+          continue;
+        }
         if (!preSearch) {
           throw new Error("preSearch is null after successful classification (pipeline invariant)");
         }
@@ -518,7 +536,7 @@ export async function analyzeGame(
       } catch (e) {
         failures.push({
           ply: plyNum,
-          stage: "explanation",
+          stage: "explanation", failureKind: null,
           reason: `Fact extraction failed: ${e instanceof Error ? e.message : String(e)}`,
         });
       }
@@ -548,7 +566,7 @@ export async function analyzeGame(
       } catch (e) {
         failures.push({
           ply: 0,
-          stage: "explanation",
+          stage: "explanation", failureKind: null,
           reason: `Graph build/plan failed: ${e instanceof Error ? e.message : String(e)}`,
         });
       }
@@ -571,7 +589,7 @@ export async function analyzeGame(
       } catch (e) {
         failures.push({
           ply: 0,
-          stage: "explanation",
+          stage: "explanation", failureKind: null,
           reason: `Localization failed: ${e instanceof Error ? e.message : String(e)}`,
         });
       }
@@ -588,7 +606,7 @@ export async function analyzeGame(
       refutations = buildRefutations(gameForRef, plyToPrePvId);
     } catch (e) {
       failures.push({
-        ply: 0, stage: "explanation",
+        ply: 0, stage: "explanation", failureKind: null,
         reason: `Refutation build failed: ${e instanceof Error ? e.message : String(e)}`,
       });
     }

@@ -27,11 +27,11 @@ function mkSe(e: SourcedEvaluation["eval"], pvId = "pv1", rootId = "r1"): Source
 
 function mkInput(o: Partial<ClassificationInput> = {}): ClassificationInput {
   return {
-    ply: 1, san: "Nxb5",
-    playedMoveUci: "c3b5", bestMoveUci: "c3b5",
+    ply: 1, san: "e4",
+    playedMoveUci: "e2e4", bestMoveUci: "e2e4",
     moverColor: "w",
     preMoveFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-    postMoveFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    postMoveFen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
     evalBefore: mkSe({ type: "cp", value: 100 }),
     evalAfterPlayed: mkSe({ type: "cp", value: -500 }, "pv2", "r2"),
     epLoss: 0.4, cpLoss: 600,

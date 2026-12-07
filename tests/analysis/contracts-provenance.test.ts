@@ -97,10 +97,10 @@ const makeCtx = (): {
     id: "pre-root",
     purpose: "find-best-move",
   });
-  const postRoot = makeRoot(cfg, {
+  const postRoot = { ...makeRoot(cfg, {
     id: "post-root",
     purpose: "find-opponent-response",
-  });
+  }), fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1" };
   const prePv = makePv(preRoot, { id: "pre-pv" });
   const postPv = makePv(postRoot, { id: "post-pv" });
   const ctx: ValidationContext = {

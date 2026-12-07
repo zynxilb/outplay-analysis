@@ -2,6 +2,8 @@
 // Outplay Analysis — Shared Types (Commit 1, Rev 11 + Lichess additions)
 // Frozen after 11 review rounds. See META.md for discipline rules.
 
+import type { FailureKind } from "./engine-errors.ts";
+
 export type EvaluationPerspective = "white";
 
 // ─── Engine ───────────────────────────────────────────
@@ -238,17 +240,34 @@ export interface MateTransition {
   readonly verdict: MateVerdict; // never null inside
 }
 
-export interface ClassifiedMove {
+export interface ClassifiedMoveClassified {
+  readonly status: "classified";
   readonly ply: number;
   readonly san: string;
   readonly quality: QualityLevel;
   readonly annotations: readonly Annotation[];
-  /** Engine OR rules-derived terminal. Terminal checkmate ends the game. */
   readonly evaluation: AnyEvaluation;
   readonly expectedScore: ExpectedScore | null;
   readonly mateVerdict: MateTransition | null;
   readonly classificationVersion: string;
 }
+
+export interface ClassifiedMoveInconclusive {
+  readonly status: "inconclusive";
+  readonly ply: number;
+  readonly san: string;
+  readonly quality: null;
+  readonly annotations: readonly [];
+  readonly evaluation: AnyEvaluation;
+  readonly expectedScore: ExpectedScore | null;
+  readonly mateVerdict: null;
+  readonly classificationVersion: string;
+  readonly reason: string;
+}
+
+export type ClassifiedMove =
+  | ClassifiedMoveClassified
+  | ClassifiedMoveInconclusive;
 
 // ─── Classification input ─────────────────────────────
 
@@ -451,6 +470,8 @@ export interface AnalysisFailure {
   /** Ply where the failure occurred. 0 for game-level (e.g., PGN parse). */
   readonly ply: number;
   readonly stage: AnalysisStage;
+  /** Typed cause when the failure is evidence/engine-related. null otherwise. */
+  readonly failureKind: FailureKind;
   readonly reason: string;
 }
 

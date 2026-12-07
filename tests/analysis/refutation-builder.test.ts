@@ -5,17 +5,18 @@ import assert from "node:assert/strict";
 import { buildRefutations } from "../../lib/analysis/explain/refutation-builder.ts";
 import { renderRefutation } from "../../lib/analysis/explain/refutation-ar.ts";
 import type {
-  AnalyzedGame, ClassifiedMove, PVRecord, RefutationLine,
+  AnalyzedGame, ClassifiedMove, PVRecord, QualityLevel, RefutationLine,
 } from "../../lib/analysis/core/types.ts";
 import { VALID_ANALYSIS_CONFIG } from "../fixtures/analysis-config.ts";
 
 function move(
   ply: number,
   san: string,
-  quality: ClassifiedMove["quality"],
+  quality: QualityLevel,
   evalCp: number,
 ): ClassifiedMove {
   return {
+    status: "classified",
     ply, san, quality, annotations: [],
     evaluation: { type: "cp", value: evalCp },
     expectedScore: null, mateVerdict: null, classificationVersion: "test",
