@@ -16,19 +16,18 @@ evaluations.
 When evidence is insufficient, the system says **"التحليل غير كافٍ"** — it does
 not fabricate.
 
-## Status: Stage 2.1 complete
+## Historical milestones (Stages 1-2.1)
 
-| Stage | Description | Status |
-|-------|-------------|--------|
+The table below records what was delivered at each early stage.
+It is preserved for traceability — for the **current** project
+state, see ["Current status"](#current-status) at the bottom of
+this file.
+
+| Stage | Description | Delivered |
+|-------|-------------|-----------|
 | 1 | Dependency audit + contract tests | ✅ Complete |
 | 2 | Stockfish adapter + evaluation | ✅ Complete |
 | 2.1 | Engine + evaluation hardening | ✅ Complete |
-| 3 | Classifier | 🔜 Next |
-| 4 | Pipeline (PGN → classification) | Planned |
-| 5 | Arabic explanation | Planned |
-| 6 | Fork detection | Planned |
-| 7 | Attribution + refutation | Planned |
-| 8 | Regression + mobile | Planned |
 
 ## Run tests
 
@@ -87,14 +86,19 @@ One Fork, one Blunder, one Arabic explanation, one refutation line.
 To be determined before public release. Stockfish.js is GPL-3.0; license
 obligations must be documented before distributing the engine.
 
-## Current status (2026-12-07)
+## Current status
 
-- **Stage 1-5:** Certified.
-- **Stage 8:** All 8 acceptance criteria closed as of commit
-  ac216a2 (+ this follow-up). Engine layer uses Lichess Cloud
-  Eval. Evidence-first contract in place. Pending final reviewer
+- **Stages 1-2.1:** Certified (see historical milestones above).
+- **Stages 3-5:** Certified — classifier, pipeline, Arabic
+  explanation, evidence extraction, planner, refutations. See
+  commit history and STAGE_8_CHECKLIST.md.
+- **Stage 8:** All 8 acceptance criteria closed. Engine layer
+  uses Lichess Cloud Eval. Evidence-first contract in place —
+  no fabricated best moves, no classification without verified
+  evidence, typed failure propagation. Pending final reviewer
   certification.
-- **Tests:** Run `npm test` — no fixed count is stored here.
-- **Deferred to Stage 6/7:** motifs, advanced refutations.
+- **Deferred (not certified):** Stage 6 (motifs), Stage 7
+  (advanced refutation modes: punishment, best_response).
 - **Not certified for public launch** until classification
   accuracy is validated against additional classical games.
+- **Tests:** Run `npm test` — the count changes with each commit.
