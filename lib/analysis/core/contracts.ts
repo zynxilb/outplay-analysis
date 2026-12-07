@@ -569,9 +569,43 @@ export function validateComparisonCompatibility(
     );
   }
 
+  // Legal check: PV[0] must be playable from preMoveFen. A "best move"
+  // that cannot be played is not evidence.
+  try {
+    const probe = new Chess(input.preMoveFen);
+    const uci = beforePv.moves[0].uci;
+    const made = probe.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.slice(4, 5) || undefined,
+    });
+    if (!made) {
+      throw new ContractViolation(
+        "ComparisonCompatibility",
+        `PV[0] "${uci}" is not a legal move from preMoveFen`,
+      );
+    }
+  } catch (e) {
+    if (e instanceof ContractViolation) throw e;
+    throw new ContractViolation(
+      "ComparisonCompatibility",
+      `Cannot verify PV[0] legality: ${e instanceof Error ? e.message : String(e)}`,
+    );
+  }
+
   const beforeRoot = ctx.roots.get(beforePv.rootId);
   if (!beforeRoot)
     throw new ContractViolation("ComparisonCompatibility", "evalBefore root not registered");
+
+  // Root-FEN check: the registered pre-move root's FEN must equal
+  // input.preMoveFen. Otherwise the "best move" was computed for a
+  // different position — not evidence for this one.
+  if (beforeRoot.fen !== input.preMoveFen) {
+    throw new ContractViolation(
+      "ComparisonCompatibility",
+      `evalBefore root FEN "${beforeRoot.fen}" != input.preMoveFen "${input.preMoveFen}"`,
+    );
+  }
 
   // Validate evalBefore (always engine-sourced)
   validateSourcedEvaluation(input.evalBefore, input.preMoveRootId, ctx);

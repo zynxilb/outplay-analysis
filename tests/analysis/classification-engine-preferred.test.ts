@@ -100,10 +100,19 @@ function mkPv(id: string, rootId: string, firstUci: string | null): PVRecord {
   };
 }
 
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const POST_E4_FEN = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+
 function ctxWith(pv1First: string | null, bestUci: string): ValidationContext {
   return {
-    roots: new Map([["r1", mkRoot("r1", "FEN1")], ["r2", mkRoot("r2", "FEN2")]]),
-    pvs: new Map([["pv1", mkPv("pv1", "r1", pv1First)], ["pv2", mkPv("pv2", "r2", "c3b5")]]),
+    roots: new Map([
+      ["r1", mkRoot("r1", START_FEN)],
+      ["r2", mkRoot("r2", POST_E4_FEN)],
+    ]),
+    pvs: new Map([
+      ["pv1", mkPv("pv1", "r1", pv1First)],
+      ["pv2", mkPv("pv2", "r2", "e7e5")],
+    ]),
     config: CONFIG,
   };
 }
@@ -124,6 +133,9 @@ test("validator: bestMoveUci != PV[0] → ContractViolation", () => {
 
 test("validator: bestMoveUci == PV[0] → passes", () => {
   assert.doesNotThrow(
-    () => validateComparisonCompatibility(mkInput(), ctxWith("c3b5", "c3b5")),
+    () => validateComparisonCompatibility(
+      mkInput({ playedMoveUci: "e2e4", bestMoveUci: "e2e4" }),
+      ctxWith("e2e4", "e2e4"),
+    ),
   );
 });

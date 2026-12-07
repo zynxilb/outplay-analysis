@@ -113,6 +113,21 @@ class MockEngine implements EngineLayer {
       }
     }
 
+    // Evidence-first: pvMove must be legal from this position. The
+    // default "e2e4" only works at the opening — for other positions
+    // pick the first legal move. Keeps the mock a valid EngineLayer
+    // under pipeline legal-PV[0] checks.
+    if (!usedMate) {
+      const hasE4 = legalMoves.some((m) => m.from === "e2" && m.to === "e4");
+      if (!hasE4 && legalMoves.length > 0) {
+        const first = legalMoves[0];
+        pvMove = {
+          uci: first.from + first.to + (first.promotion ?? ""),
+          san: first.san,
+        };
+      }
+    }
+
     // Force a specific best SAN for this search index (overrides the
     // default e2e4 fallback, but never overrides mate-in-1 detection).
     const forcedSan = this.opts.forcedBestSanByIdx?.[idx];

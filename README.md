@@ -86,3 +86,21 @@ One Fork, one Blunder, one Arabic explanation, one refutation line.
 
 To be determined before public release. Stockfish.js is GPL-3.0; license
 obligations must be documented before distributing the engine.
+
+## Current status (2026-12-07)
+
+- **Stage 1-5:** Certified.
+- **Stage 8:** In progress. Engine layer is Lichess Cloud Eval.
+  Evidence-first contract partially hardened. Awaiting reviewer
+  sign-off on commit 76db029 plus the root-FEN / legal-PV
+  amendment (next commit).
+- **Tests:** Run `npm test` for authoritative count. Do not trust
+  README numbers — they must be updated from real output after
+  every commit.
+- **Open Stage 8 items:** (a) `Inconclusive` outcome (Stage 3
+  QualityLevel amendment), (b) failure-type distinction
+  insufficient/unavailable/invalid (Stage 1 AnalysisFailure
+  amendment), (c) classification accuracy tuning against
+  classical games, (d) UI polish.
+- **Deferred to Stage 6/7:** motifs, advanced refutations.
+- **Not certified for public launch.**

@@ -1,0 +1,179 @@
+// tests/analysis/evidence-validation.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  ContractViolation,
+  computeConfigHash,
+  validateComparisonCompatibility,
+} from "../../lib/analysis/core/contracts.ts";
+import type { ValidationContext } from "../../lib/analysis/core/contracts.ts";
+import { analyzeGame } from "../../lib/analysis/pipeline.ts";
+import type {
+  AnalysisConfig,
+  AnalysisRoot,
+  ClassificationInput,
+  PVRecord,
+  SourcedEvaluation,
+} from "../../lib/analysis/core/types.ts";
+import type { EngineLayer } from "../../lib/analysis/core/contracts.ts";
+import { VALID_ANALYSIS_CONFIG } from "../fixtures/analysis-config.ts";
+
+const CONFIG = VALID_ANALYSIS_CONFIG as AnalysisConfig;
+const CONFIG_HASH = computeConfigHash(CONFIG.engine);
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+function mkSe(e: SourcedEvaluation["eval"], pvId = "pv1", rootId = "r1"): SourcedEvaluation {
+  return { eval: e, pvId, rootId, depth: 20 };
+}
+
+function mkRoot(id: string, fen: string): AnalysisRoot {
+  return {
+    id, fen, sideToMove: "w", purpose: "find-best-move",
+    engineIdentity: CONFIG.engine.identity,
+    configHash: CONFIG_HASH,
+    evaluationPerspective: "white",
+    searchBudget: { kind: "movetime", value: 300 },
+  };
+}
+
+function mkPv(id: string, rootId: string, firstUci: string | null): PVRecord {
+  return {
+    id, rootId, rootEval: { type: "cp", value: 0 },
+    depth: 20, stability: "stable",
+    moves: firstUci
+      ? [{ uci: firstUci, san: "?", evalAfter: { type: "unknown" } }]
+      : [],
+    createdAt: 1,
+  };
+}
+
+function mkInput(o: Partial<ClassificationInput> = {}): ClassificationInput {
+  return {
+    ply: 1, san: "e4",
+    playedMoveUci: "e2e4", bestMoveUci: "e2e4",
+    moverColor: "w",
+    preMoveFen: START_FEN,
+    postMoveFen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    evalBefore: mkSe({ type: "cp", value: 20 }),
+    evalAfterPlayed: mkSe({ type: "cp", value: 20 }, "pv2", "r2"),
+    epLoss: 0, cpLoss: 0,
+    annotations: [],
+    preMoveRootId: "r1", postMoveRootId: "r2",
+    ...o,
+  };
+}
+
+// ─── Test 1: legal PV[0] is rejected when unplayable from preMoveFen
+test("validator: PV[0] illegal from preMoveFen → ContractViolation", () => {
+  const emptyFen = "4k3/8/8/8/8/8/8/4K3 w - - 0 1";  // no e2 piece
+  const ctx: ValidationContext = {
+    roots: new Map([["r1", mkRoot("r1", emptyFen)], ["r2", mkRoot("r2", "FEN2")]]),
+    pvs: new Map([["pv1", mkPv("pv1", "r1", "e2e4")], ["pv2", mkPv("pv2", "r2", "c3b5")]]),
+    config: CONFIG,
+  };
+  const input = mkInput({
+    preMoveFen: emptyFen,
+    playedMoveUci: "e2e4",
+    bestMoveUci: "e2e4",
+  });
+  assert.throws(() => validateComparisonCompatibility(input, ctx), ContractViolation);
+});
+
+// ─── Test 2: legal PV[0] passes when playable
+test("validator: PV[0] legal from preMoveFen → passes", () => {
+  const ctx: ValidationContext = {
+    roots: new Map([["r1", mkRoot("r1", START_FEN)], ["r2", mkRoot("r2", "FEN2")]]),
+    pvs: new Map([["pv1", mkPv("pv1", "r1", "e2e4")], ["pv2", mkPv("pv2", "r2", "c7c5")]]),
+    config: CONFIG,
+  };
+  assert.doesNotThrow(() => validateComparisonCompatibility(mkInput(), ctx));
+});
+
+// ─── Test 3: root FEN mismatch → ContractViolation
+test("validator: root FEN != preMoveFen → ContractViolation", () => {
+  const wrongRootFen = "4k3/8/8/8/8/8/8/4K3 w - - 0 1";
+  const ctx: ValidationContext = {
+    roots: new Map([
+      ["r1", mkRoot("r1", wrongRootFen)],  // wrong FEN in root
+      ["r2", mkRoot("r2", "FEN2")],
+    ]),
+    pvs: new Map([["pv1", mkPv("pv1", "r1", "e2e4")], ["pv2", mkPv("pv2", "r2", "c3b5")]]),
+    config: CONFIG,
+  };
+  const input = mkInput({
+    preMoveFen: START_FEN,  // correct FEN on input
+    playedMoveUci: "e2e4",
+    bestMoveUci: "e2e4",
+  });
+  assert.throws(() => validateComparisonCompatibility(input, ctx), ContractViolation);
+});
+
+// ─── Test 4: failed ply cannot produce explanations (MockEngine)
+// Inline minimal mock for this test file — no imports from pipeline.test.ts
+class SimpleMock implements EngineLayer {
+  private counter = 0;
+  private failAtIndex: number;
+  constructor(failAtIndex: number) {
+    this.failAtIndex = failAtIndex;
+  }
+  async initialize(): Promise<void> {}
+  async abort(): Promise<void> {}
+  async dispose(): Promise<void> {}
+  async search(fen: string) {
+    const idx = this.counter++;
+    if (idx === this.failAtIndex) {
+      throw new Error("Mock: forced failure");
+    }
+    const root: AnalysisRoot = {
+      id: `mock-root-${idx}`,
+      fen,
+      sideToMove: (fen.split(" ")[1] as "w" | "b") ?? "w",
+      purpose: "find-best-move",
+      engineIdentity: CONFIG.engine.identity,
+      configHash: CONFIG_HASH,
+      evaluationPerspective: "white",
+      searchBudget: { kind: "movetime", value: 300 },
+    };
+    const pv: PVRecord = {
+      id: `mock-pv-${idx}`,
+      rootId: root.id,
+      rootEval: { type: "cp", value: 20 },
+      depth: 20,
+      stability: "stable",
+      moves: [{ uci: "e2e4", san: "e4", evalAfter: { type: "unknown" } }],
+      createdAt: Date.now(),
+    };
+    return { root, pv };
+  }
+}
+
+const OPERA_PGN = `[Event "Paris Opera"]
+[White "Morphy"]
+[Black "Duke Karl"]
+
+1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8# 1-0`;
+
+test("failed search at any ply → no explanation, no localized explanation for that ply", async () => {
+  const engine = new SimpleMock(3);  // fails at search index 3
+  const game = await analyzeGame(OPERA_PGN, CONFIG, { engine });
+
+  // There must be at least one failure
+  const failures = game.failures.filter((f) => f.ply > 0);
+  assert.ok(failures.length > 0, "expected at least one ply-level failure");
+
+  // For every failed ply: no explanation, no localized explanation
+  for (const f of failures) {
+    assert.equal(
+      game.explanations.has(f.ply),
+      false,
+      `explanations must not contain failed ply ${f.ply}`,
+    );
+    assert.equal(
+      game.localizedExplanations.has(f.ply),
+      false,
+      `localizedExplanations must not contain failed ply ${f.ply}`,
+    );
+  }
+});
