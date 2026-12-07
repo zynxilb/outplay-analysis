@@ -51,16 +51,22 @@ class DefaultClassificationLayer implements ClassificationLayer {
     // evaluations return null via the `if type !== 'cp'` guard. Cast is safe.
     const expectedScore = evalLayer.toExpectedScore(playedEval as Evaluation);
 
-    // MateTransition: only present when there is an actual mate verdict
+    // MateTransition: only present when there is an actual mate verdict.
+    // Suppress when played === PV[0]: a "delayed"/"lost" verdict on the
+    // engine's own top move contradicts quality=Best and would generate
+    // false missed_mate evidence in the downstream explanation planner.
+    const playedIsEnginePreferred = input.playedMoveUci === input.bestMoveUci;
     const expectedAfterBest = expectedAfterBestMove(
       input.evalBefore.eval,
       input.moverColor,
     );
-    const verdict = computeMateVerdict(
-      playedEval,
-      expectedAfterBest,
-      input.moverColor,
-    );
+    const verdict = playedIsEnginePreferred
+      ? null
+      : computeMateVerdict(
+          playedEval,
+          expectedAfterBest,
+          input.moverColor,
+        );
 
     const mateVerdict: MateTransition | null = verdict === null
       ? null

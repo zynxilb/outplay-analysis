@@ -399,6 +399,19 @@ export function deriveClassification(
     );
   }
 
+  // Engine-preferred guard: played === PV[0] → Best. A depth-70 pre-move
+  // eval and a depth-55 successor eval are both correct for their own
+  // positions; comparing them as if they were alternative continuations
+  // produces a false "mate delayed/lost" signal on the engine's own top
+  // move (e.g. Morphy's Nxb5 mislabeled as ?!). bestMoveUci is validated
+  // upstream to equal the pre-move PV[0] (see validateComparisonCompatibility).
+  if (input.playedMoveUci === input.bestMoveUci) {
+    return {
+      quality: "Best",
+      annotations: [...input.annotations],
+    };
+  }
+
   const expectedAfterBest = expectedAfterBestMove(
     input.evalBefore.eval,
     input.moverColor,
@@ -537,6 +550,24 @@ export function validateComparisonCompatibility(
   const beforePv = ctx.pvs.get(input.evalBefore.pvId);
   if (!beforePv)
     throw new ContractViolation("ComparisonCompatibility", "missing evalBefore PV");
+
+  // Enforce PV[0] presence and match: bestMoveUci must come from the
+  // registered pre-move PV's first move. Prevents the pipeline (or any
+  // caller) from substituting the played move as the "best move" when
+  // the PV is missing, which would manufacture a false
+  // played===best equality.
+  if (!beforePv.moves[0]?.uci) {
+    throw new ContractViolation(
+      "ComparisonCompatibility",
+      "evalBefore PV has no first move — cannot verify engine best move",
+    );
+  }
+  if (beforePv.moves[0].uci !== input.bestMoveUci) {
+    throw new ContractViolation(
+      "ComparisonCompatibility",
+      `bestMoveUci "${input.bestMoveUci}" != evalBefore PV[0] "${beforePv.moves[0].uci}"`,
+    );
+  }
 
   const beforeRoot = ctx.roots.get(beforePv.rootId);
   if (!beforeRoot)

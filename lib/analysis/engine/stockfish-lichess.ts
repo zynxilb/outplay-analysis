@@ -29,6 +29,8 @@ export class StockfishLichessAdapter implements EngineLayer {
   private ready = false;
   private aborted = false;
   private cfg: AnalysisConfig["engine"] | null = null;
+  private inflight: AbortController | null = null;
+  private backoffUntil = 0;
 
   async initialize(cfg: AnalysisConfig["engine"]): Promise<void> {
     this.cfg = cfg;
@@ -44,21 +46,33 @@ export class StockfishLichessAdapter implements EngineLayer {
     if (this.aborted) {
       throw Object.assign(new Error("aborted"), { name: "AbortError" });
     }
+    if (Date.now() < this.backoffUntil) {
+      throw new Error("rate-limited");
+    }
 
     const url =
       "https://lichess.org/api/cloud-eval" +
       `?fen=${encodeURIComponent(fen)}&multiPv=1&variant=standard`;
 
     let res: Response;
+    const controller = new AbortController();
+    this.inflight = controller;
     try {
-      res = await fetch(url, {
-        signal: this.aborted ? AbortSignal.abort() : undefined,
-      });
+      res = await fetch(url, { signal: controller.signal });
     } catch (e) {
       throw new Error(`Lichess network: ${String((e as Error).message ?? e)}`);
+    } finally {
+      if (this.inflight === controller) this.inflight = null;
     }
 
     if (res.status === 404) throw new Error("position-not-in-lichess-cloud (recoverable)");
+    if (res.status === 429) {
+      // Real 60-second backoff — honor Lichess's rate limit.
+      // Next search within this window fails fast with "rate-limited"
+      // (recoverable), avoiding further hammering.
+      this.backoffUntil = Date.now() + 60_000;
+      throw new Error("rate-limited");
+    }
     if (!res.ok) throw new Error(`Lichess HTTP ${res.status}`);
 
     const data = (await res.json()) as LichessCloudEval;
@@ -117,7 +131,7 @@ export class StockfishLichessAdapter implements EngineLayer {
       fen,
       sideToMove: fen.split(" ")[1] === "b" ? "b" : "w",
       purpose,
-      engineIdentity: this.cfg.identity,
+      engineIdentity: "lichess-cloud-eval",
       configHash: computeConfigHash(this.cfg),
       evaluationPerspective: "white",
       searchBudget: budget,
@@ -138,6 +152,10 @@ export class StockfishLichessAdapter implements EngineLayer {
 
   async abort(): Promise<void> {
     this.aborted = true;
+    if (this.inflight) {
+      this.inflight.abort();
+      this.inflight = null;
+    }
   }
 
   async dispose(): Promise<void> {

@@ -231,7 +231,7 @@ const makeClassificationInput = (
   ply: 1,
   san: "e4",
   playedMoveUci: "e2e4",
-  bestMoveUci: "d2d4",
+  bestMoveUci: "e2e4",
   moverColor: "w",
   preMoveFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
   postMoveFen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",

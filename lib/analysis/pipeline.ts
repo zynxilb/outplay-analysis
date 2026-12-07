@@ -427,11 +427,28 @@ export async function analyzeGame(
         depth: postSearch!.pv.depth,
       };
 
+      // Evidence-first: the engine must never invent a best move.
+      // Previously, `bestMoveUci: preSearch.pv.moves[0]?.uci ?? playedMoveUci`
+      // manufactured a "played === best" equality when the PV was empty,
+      // producing confident classifications without verified evidence.
+      // Now: missing PV[0] → recoverable failure at this ply. The UI
+      // shows "لم تُحلل هذه النقلة" — honest abstention.
+      const preBestUci = preSearch.pv.moves[0]?.uci;
+      if (!preBestUci) {
+        failures.push({
+          ply: plyNum,
+          stage: "search",
+          reason: `Missing PV[0] — cannot classify without a verified engine best move`,
+        });
+        prevSearch = null;
+        continue;
+      }
+
       const classificationInput: ClassificationInput = {
         ply: plyNum,
         san: toPos.san,
         playedMoveUci,
-        bestMoveUci: preSearch.pv.moves[0]?.uci ?? playedMoveUci,
+        bestMoveUci: preBestUci,
         moverColor,
         preMoveFen: fromPos.fen,
         postMoveFen: toPos.fen,
