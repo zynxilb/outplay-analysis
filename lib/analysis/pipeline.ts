@@ -532,6 +532,14 @@ export async function analyzeGame(
           preMovePvId: preSearch.pv.id,
           preMoveRootId: preSearch.root.id,
           preMoveDepth: preSearch.pv.depth,
+          // Post-move PV fields (Stage 5+ expansion). Only present when
+          // a post-move engine search actually ran — absent for terminal
+          // positions or post-search failures.
+          postMovePvMoves: postSearch?.pv.moves.map((m) => ({ uci: m.uci, san: m.san })),
+          postMovePvStability: postSearch?.pv.stability ?? null,
+          postMovePvId: postSearch?.pv.id ?? null,
+          postMoveRootId: postSearch?.root.id ?? null,
+          postMoveDepth: postSearch?.pv.depth ?? null,
         });
         allFacts.push(...facts);
       } catch (e) {

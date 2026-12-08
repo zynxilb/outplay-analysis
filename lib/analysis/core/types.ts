@@ -376,7 +376,11 @@ export type ExplanationOutput =
 
 // ─── Localization ─────────────────────────────────────
 
-export type TemplateId = "MATE_DELIVERED" | "MISSED_MATE";
+export type TemplateId =
+  | "MATE_DELIVERED"
+  | "MISSED_MATE"
+  | "ALLOWED_OPPONENT_MATE"
+  | "LOST_BEST_MOVE";
 
 /**
  * Arabic-rendered form of a validated PlannedExplanation.

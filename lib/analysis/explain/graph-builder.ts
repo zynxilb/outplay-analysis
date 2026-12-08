@@ -536,6 +536,268 @@ export function buildEvidenceGraph(
         break;
       }
 
+      case "lost_best_move": {
+        // Verify pre-move FEN matches actual game position at ply-1
+        const actual = getActualFensAtPly(fact.ply, game, positionsCache);
+        if (actual.pre !== fact.preMoveFen) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE preMoveFen "${fact.preMoveFen}" != actual "${actual.pre}" at ply ${fact.ply}`,
+          );
+        }
+        // Verify best move is legal from preMoveFen
+        const probe = new Chess(fact.preMoveFen);
+        const made = probe.move({
+          from: fact.bestMoveUci.slice(0, 2),
+          to: fact.bestMoveUci.slice(2, 4),
+          promotion: fact.bestMoveUci.slice(4, 5) || undefined,
+        });
+        if (!made) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE bestMoveUci "${fact.bestMoveUci}" is illegal from preMoveFen`,
+          );
+        }
+        if (made.san !== fact.bestMoveSan) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE bestMoveSan "${fact.bestMoveSan}" != replay "${made.san}"`,
+          );
+        }
+        if (fact.playedMoveUci === fact.bestMoveUci) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE played == best (${fact.playedMoveUci}); not a lost opportunity`,
+          );
+        }
+        // Verify classified quality matches
+        const move = getMoveOrThrow(fact.ply, game);
+        if (move.status !== "classified") {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE requires classified move at ply ${fact.ply}`,
+          );
+        }
+        if (move.quality !== fact.quality) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE quality mismatch: fact="${fact.quality}" move="${move.quality}"`,
+          );
+        }
+        // Verify PV exists, is stable, and head matches best move
+        const pv = getPvOrThrow(fact.preMovePvId, game);
+        if (pv.stability !== "stable") {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE requires stable PV, got "${pv.stability}"`,
+          );
+        }
+        if (pv.moves.length === 0 || pv.moves[0].uci !== fact.bestMoveUci) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE PV[0] does not match bestMoveUci`,
+          );
+        }
+        // Verify root FEN matches
+        const root = getRootOrThrow(fact.preMoveRootId, game);
+        if (root.fen !== fact.preMoveFen) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE root.fen "${root.fen}" != preMoveFen`,
+          );
+        }
+        
+        const eventId = nodeId("lost_best", fact.ply);
+        const betterId = nodeId("lost_best", fact.ply, "better");
+        const fromSq = fact.bestMoveUci.slice(0, 2);
+        const toSq = fact.bestMoveUci.slice(2, 4);
+        const movedPiece = pieceAt(fact.preMoveFen, fromSq) ?? "P";
+        const legalProof: ProofMechanical = {
+          kind: "mechanical",
+          rule: "LEGAL_MOVE",
+          squares: [fromSq, toSq],
+          pieces: [movedPiece],
+        };
+        const engProof = proofFromPv(pv);
+        
+        nodes.set(eventId, {
+          id: eventId,
+          kind: "state_fact",
+          confidence: "verified",
+          positionRef: fact.preMoveFen,
+          moveRef: fact.playedMoveUci,
+          proofs: [legalProof, engProof],
+        });
+        nodes.set(betterId, {
+          id: betterId,
+          kind: "consequence",
+          confidence: "verified",
+          positionRef: fact.preMoveFen,
+          moveRef: fact.bestMoveUci,
+          proofs: [legalProof, engProof],
+        });
+        edges.push({
+          id: nextEdgeId(),
+          from: eventId,
+          to: betterId,
+          type: "causes",
+          proof: engProof,
+        });
+        break;
+      }
+
+      case "allowed_opponent_mate": {
+        // Verify post-move FEN matches actual position at ply
+        const actual = getActualFensAtPly(fact.ply, game, positionsCache);
+        if (actual.post !== fact.postMoveFen) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE postMoveFen "${fact.postMoveFen}" != actual "${actual.post}"`,
+          );
+        }
+        // Verify reply is legal from postMoveFen
+        const probe = new Chess(fact.postMoveFen);
+        const made = probe.move({
+          from: fact.replyUci.slice(0, 2),
+          to: fact.replyUci.slice(2, 4),
+          promotion: fact.replyUci.slice(4, 5) || undefined,
+        });
+        if (!made) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE replyUci "${fact.replyUci}" is illegal from postMoveFen`,
+          );
+        }
+        if (made.san !== fact.replySan) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE replySan "${fact.replySan}" != replay "${made.san}"`,
+          );
+        }
+        // Verify classified move is Blunder and its eval is mate for opponent
+        const move = getMoveOrThrow(fact.ply, game);
+        if (move.status !== "classified" || move.quality !== "Blunder") {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE requires Blunder at ply ${fact.ply}`,
+          );
+        }
+        if (move.evaluation.type !== "mate") {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE requires mate eval after played move`,
+          );
+        }
+        if (move.evaluation.winner !== fact.opponent) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE winner mismatch: move="${move.evaluation.winner}" fact="${fact.opponent}"`,
+          );
+        }
+        if (move.evaluation.in !== fact.mateIn) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE mateIn mismatch: move=${move.evaluation.in} fact=${fact.mateIn}`,
+          );
+        }
+        // Verify PV exists, is stable, head matches, reaches checkmate
+        const pv = getPvOrThrow(fact.postMovePvId, game);
+        if (pv.stability !== "stable") {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE requires stable PV, got "${pv.stability}"`,
+          );
+        }
+        if (pv.moves.length === 0 || pv.moves[0].uci !== fact.replyUci) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE PV[0] does not match replyUci`,
+          );
+        }
+        const replayProbe = new Chess(fact.postMoveFen);
+        for (const m of pv.moves) {
+          const r = replayProbe.move({
+            from: m.uci.slice(0, 2),
+            to: m.uci.slice(2, 4),
+            promotion: m.uci.slice(4, 5) || undefined,
+          });
+          if (!r) {
+            throw new ContractViolation(
+              "EvidenceGraph",
+              `ALLOWED_OPPONENT_MATE PV not replayable at move "${m.uci}"`,
+            );
+          }
+        }
+        if (!replayProbe.isCheckmate()) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE PV does not reach checkmate`,
+          );
+        }
+        // Verify root FEN matches
+        const root = getRootOrThrow(fact.postMoveRootId, game);
+        if (root.fen !== fact.postMoveFen) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE root.fen "${root.fen}" != postMoveFen`,
+          );
+        }
+        
+        const eventId = nodeId("allowed_mate", fact.ply);
+        const pvNodeId = nodeId("allowed_mate", fact.ply, "pv");
+        const consequenceId = nodeId("allowed_mate", fact.ply, "consequence");
+        const fromSq = fact.replyUci.slice(0, 2);
+        const toSq = fact.replyUci.slice(2, 4);
+        const movedPiece = pieceAt(fact.postMoveFen, fromSq) ?? "P";
+        const legalProof: ProofMechanical = {
+          kind: "mechanical",
+          rule: "LEGAL_MOVE",
+          squares: [fromSq, toSq],
+          pieces: [movedPiece],
+        };
+        const engProof = proofFromPv(pv);
+        
+        nodes.set(eventId, {
+          id: eventId,
+          kind: "state_fact",
+          confidence: "verified",
+          positionRef: fact.postMoveFen,
+          moveRef: fact.replyUci,
+          proofs: [engProof],
+        });
+        nodes.set(pvNodeId, {
+          id: pvNodeId,
+          kind: "mechanism",
+          confidence: "verified",
+          positionRef: fact.postMoveFen,
+          moveRef: null,
+          proofs: [engProof],
+        });
+        nodes.set(consequenceId, {
+          id: consequenceId,
+          kind: "consequence",
+          confidence: "verified",
+          positionRef: fact.postMoveFen,
+          moveRef: null,
+          proofs: [legalProof, engProof],
+        });
+        edges.push({
+          id: nextEdgeId(),
+          from: eventId,
+          to: pvNodeId,
+          type: "enables",
+          proof: engProof,
+        });
+        edges.push({
+          id: nextEdgeId(),
+          from: pvNodeId,
+          to: consequenceId,
+          type: "causes",
+          proof: legalProof,
+        });
+        break;
+      }
+
       default: {
         const _exh: never = fact;
         throw new ContractViolation(

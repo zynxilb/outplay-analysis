@@ -85,6 +85,41 @@ function buildMissedMate(graph: EvidenceGraph, ply: number): PlannedExplanation 
   };
 }
 
+function buildLostBest(graph: EvidenceGraph, ply: number): PlannedExplanation {
+  const event = graph.nodes.get(`lost_best_${ply}`);
+  const better = graph.nodes.get(`lost_best_better_${ply}`);
+  if (!event || !better) {
+    throw new ContractViolation(
+      "ExplanationPlanner",
+      `lost_best ply ${ply} missing event or better node`,
+    );
+  }
+  return {
+    rootCause: event,
+    causalChain: [{ mechanism: event, consequence: better }],
+    supportingEvidence: [],
+    confidence: "verified",
+  };
+}
+
+function buildAllowedMate(graph: EvidenceGraph, ply: number): PlannedExplanation {
+  const event = graph.nodes.get(`allowed_mate_${ply}`);
+  const pv = graph.nodes.get(`allowed_mate_pv_${ply}`);
+  const consequence = graph.nodes.get(`allowed_mate_consequence_${ply}`);
+  if (!event || !pv || !consequence) {
+    throw new ContractViolation(
+      "ExplanationPlanner",
+      `allowed_mate ply ${ply} missing required nodes`,
+    );
+  }
+  return {
+    rootCause: event,
+    causalChain: [{ mechanism: pv, consequence }],
+    supportingEvidence: [],
+    confidence: "verified",
+  };
+}
+
 // ─── Public API ─────────────────────────────────────────
 
 /**
@@ -109,17 +144,29 @@ export function planExplanations(
   const byPly = groupByPly(graph);
 
   for (const [ply, nodes] of byPly) {
-    const hasMateDelivered = nodes.some((n) => n.id.startsWith("mate_delivered_"));
-    const hasMissedMate = nodes.some((n) => n.id.startsWith("missed_mate_"));
+    // Priority (architect-approved):
+    //   MATE_DELIVERED > ALLOWED_OPPONENT_MATE > MISSED_MATE > LOST_BEST_MOVE
+    // Missed mate and allowed opponent mate can both fire on the same ply;
+    // immediate forced-mate danger takes precedence over missed winning chance.
+    // Root-cause node IDs (must match each builder's expected IDs):
+    //   MATE_DELIVERED        → mate_delivered_<ply>
+    //   ALLOWED_OPPONENT_MATE → allowed_mate_<ply>
+    //   MISSED_MATE           → missed_mate_available_<ply>
+    //   LOST_BEST_MOVE        → lost_best_<ply>
+    const hasMateDelivered = nodes.some((n) => n.id === `mate_delivered_${ply}`);
+    const hasAllowedMate = nodes.some((n) => n.id === `allowed_mate_${ply}`);
+    const hasMissedMate = nodes.some((n) => n.id === `missed_mate_available_${ply}`);
+    const hasLostBest = nodes.some((n) => n.id === `lost_best_${ply}`);
 
-    // Priority: MATE_DELIVERED > MISSED_MATE > ENGINE_PREFERRED.
-    // In practice MATE_DELIVERED and MISSED_MATE are mutually exclusive
-    // at the same ply (one says you delivered, other says you missed).
     let primary: PlannedExplanation | null = null;
     if (hasMateDelivered) {
       primary = buildMateDelivered(graph, ply);
+    } else if (hasAllowedMate) {
+      primary = buildAllowedMate(graph, ply);
     } else if (hasMissedMate) {
       primary = buildMissedMate(graph, ply);
+    } else if (hasLostBest) {
+      primary = buildLostBest(graph, ply);
     }
     if (primary) {
       // Blocker 4: validate before returning. Throws ContractViolation if

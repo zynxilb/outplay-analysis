@@ -43,12 +43,18 @@ function plyFromRootCauseId(id: string): number | null {
   if (m1) return parseInt(m1[1], 10);
   const m2 = id.match(/^missed_mate_available_(\d+)$/);
   if (m2) return parseInt(m2[1], 10);
+  const m3 = id.match(/^lost_best_(\d+)$/);
+  if (m3) return parseInt(m3[1], 10);
+  const m4 = id.match(/^allowed_mate_(\d+)$/);
+  if (m4) return parseInt(m4[1], 10);
   return null;
 }
 
 function selectTemplate(id: string): TemplateId | null {
   if (/^mate_delivered_\d+$/.test(id)) return "MATE_DELIVERED";
   if (/^missed_mate_available_\d+$/.test(id)) return "MISSED_MATE";
+  if (/^allowed_mate_\d+$/.test(id)) return "ALLOWED_OPPONENT_MATE";
+  if (/^lost_best_\d+$/.test(id)) return "LOST_BEST_MOVE";
   return null;
 }
 
@@ -154,12 +160,129 @@ function renderMissedMate(
   return `كان المات متاحاً بـ ${pvSan}، لكنك لعبت ${playedSan}.`;
 }
 
+function renderLostBestMove(
+  plan: PlannedExplanation,
+  game: AnalyzedGame,
+  ply: number,
+): string {
+  if (plan.causalChain.length !== 1) {
+    throw new ContractViolation(
+      "renderer",
+      `LOST_BEST_MOVE requires causalChain.length === 1, got ${plan.causalChain.length}`,
+    );
+  }
+  const step = plan.causalChain[0];
+  if (step.mechanism.id !== plan.rootCause.id) {
+    throw new ContractViolation(
+      "renderer",
+      `LOST_BEST_MOVE mechanism.id "${step.mechanism.id}" != rootCause.id "${plan.rootCause.id}"`,
+    );
+  }
+  if (step.mechanism.id !== `lost_best_${ply}`) {
+    throw new ContractViolation(
+      "renderer",
+      `LOST_BEST_MOVE mechanism.id "${step.mechanism.id}" != "lost_best_${ply}"`,
+    );
+  }
+  if (step.consequence.id !== `lost_best_better_${ply}`) {
+    throw new ContractViolation(
+      "renderer",
+      `LOST_BEST_MOVE consequence.id "${step.consequence.id}" != "lost_best_better_${ply}"`,
+    );
+  }
+  const betterNode = step.consequence;
+  const engProof = betterNode.proofs.find(
+    (p): p is ProofEngine => p.kind === "engine",
+  );
+  if (!engProof) {
+    throw new ContractViolation(
+      "renderer",
+      `LOST_BEST_MOVE consequence has no ProofEngine`,
+    );
+  }
+  const pv = game.pvs.get(engProof.pvId);
+  if (!pv || pv.moves.length === 0) {
+    throw new ContractViolation(
+      "renderer",
+      `LOST_BEST_MOVE PV missing or empty`,
+    );
+  }
+  const bestSan = pv.moves[0].san;
+  const move = game.moves.find((m) => m.ply === ply);
+  if (!move || move.status !== "classified") {
+    throw new ContractViolation(
+      "renderer",
+      `LOST_BEST_MOVE requires classified move at ply ${ply}`,
+    );
+  }
+  if (move.quality === "Inaccuracy") {
+    return `كان ${bestSan} أدق من نقلتك.`;
+  }
+  if (move.quality === "Mistake") {
+    return `كان الأفضل أن تلعب ${bestSan}.`;
+  }
+  if (move.quality === "Blunder") {
+    return `كان ${bestSan} أفضل بكثير؛ نقلتك كانت خطأً فادحًا.`;
+  }
+  throw new ContractViolation(
+    "renderer",
+    `LOST_BEST_MOVE cannot render quality "${move.quality}"`,
+  );
+}
+
+function renderAllowedOpponentMate(
+  plan: PlannedExplanation,
+  game: AnalyzedGame,
+  ply: number,
+): string {
+  if (plan.causalChain.length !== 1) {
+    throw new ContractViolation(
+      "renderer",
+      `ALLOWED_OPPONENT_MATE requires causalChain.length === 1, got ${plan.causalChain.length}`,
+    );
+  }
+  const step = plan.causalChain[0];
+  if (step.mechanism.id !== `allowed_mate_pv_${ply}`) {
+    throw new ContractViolation(
+      "renderer",
+      `ALLOWED_OPPONENT_MATE mechanism.id "${step.mechanism.id}" != "allowed_mate_pv_${ply}"`,
+    );
+  }
+  if (step.consequence.id !== `allowed_mate_consequence_${ply}`) {
+    throw new ContractViolation(
+      "renderer",
+      `ALLOWED_OPPONENT_MATE consequence.id "${step.consequence.id}" != "allowed_mate_consequence_${ply}"`,
+    );
+  }
+  const pvNode = step.mechanism;
+  const engProof = pvNode.proofs.find(
+    (p): p is ProofEngine => p.kind === "engine",
+  );
+  if (!engProof) {
+    throw new ContractViolation(
+      "renderer",
+      `ALLOWED_OPPONENT_MATE PV node has no ProofEngine`,
+    );
+  }
+  const pv = game.pvs.get(engProof.pvId);
+  if (!pv || pv.moves.length === 0) {
+    throw new ContractViolation(
+      "renderer",
+      `ALLOWED_OPPONENT_MATE PV missing or empty`,
+    );
+  }
+  const replySan = pv.moves[0].san;
+  return `بعد نقلتك، أظهر التحليل أن الخصم يستطيع فرض المات بدءًا من ${replySan}.`;
+}
+
 const TEMPLATES: Record<
   TemplateId,
   (plan: PlannedExplanation, game: AnalyzedGame, ply: number) => string
 > = {
   MATE_DELIVERED: renderMateDelivered,
   MISSED_MATE: renderMissedMate,
+  ALLOWED_OPPONENT_MATE: renderAllowedOpponentMate,
+  LOST_BEST_MOVE: renderLostBestMove,
 };
 
 // ─── Public API ──────────────────────────────────────────

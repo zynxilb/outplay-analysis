@@ -48,6 +48,32 @@ export type EvidenceFact =
       readonly pvId: string;
       readonly rootId: string;
       readonly depth: number;
+    }
+
+  // Stage 5+ expansion
+  | {
+      readonly kind: "lost_best_move";
+      readonly ply: number;
+      readonly moverColor: "w" | "b";
+      readonly quality: "Inaccuracy" | "Mistake" | "Blunder";
+      readonly playedMoveUci: string;
+      readonly bestMoveUci: string;
+      readonly bestMoveSan: string;
+      readonly preMoveFen: string;
+      readonly preMovePvId: string;
+      readonly preMoveRootId: string;
+    }
+  | {
+      readonly kind: "allowed_opponent_mate";
+      readonly ply: number;
+      readonly moverColor: "w" | "b";
+      readonly opponent: "white" | "black";
+      readonly replyUci: string;
+      readonly replySan: string;
+      readonly postMoveFen: string;
+      readonly postMovePvId: string;
+      readonly postMoveRootId: string;
+      readonly mateIn: number;
     };
 
 export interface FactInput {
@@ -67,6 +93,15 @@ export interface FactInput {
   readonly preMovePvId: string;
   readonly preMoveRootId: string;
   readonly preMoveDepth: number;
+
+  // Stage 5+ expansion — post-move PV data for ALLOWED_OPPONENT_MATE.
+  // Optional: absent when no post-move search ran (terminal positions,
+  // search failures). Absence means the fact does not fire.
+  readonly postMovePvMoves?: ReadonlyArray<{ uci: string; san: string }>;
+  readonly postMovePvStability?: "stable" | "unstable" | null;
+  readonly postMovePvId?: string | null;
+  readonly postMoveRootId?: string | null;
+  readonly postMoveDepth?: number | null;
 }
 
 function findKingSquare(fen: string, color: "w" | "b"): string | null {
@@ -236,6 +271,74 @@ export function extractFacts(input: FactInput): EvidenceFact[] {
       rootId: input.preMoveRootId,
       depth: input.preMoveDepth,
     });
+  }
+
+    // ── 4. LOST_BEST_MOVE ──
+  // Serious mistake + stable pre-move PV + best move differs from played.
+  // Graph-builder verifies root/PV/SAN consistency; here we only gate on
+  // conditions visible in FactInput.
+  if (
+    (input.quality === "Inaccuracy" ||
+      input.quality === "Mistake" ||
+      input.quality === "Blunder") &&
+    input.preMovePvStability === "stable" &&
+    input.preMovePvMoves.length >= 1
+  ) {
+    const best = input.preMovePvMoves[0];
+    if (best.uci && best.san && best.uci !== input.playedMoveUci) {
+      facts.push({
+        kind: "lost_best_move",
+        ply: input.ply,
+        moverColor: input.moverColor,
+        quality: input.quality as "Inaccuracy" | "Mistake" | "Blunder",
+        playedMoveUci: input.playedMoveUci,
+        bestMoveUci: best.uci,
+        bestMoveSan: best.san,
+        preMoveFen: input.preMoveFen,
+        preMovePvId: input.preMovePvId,
+        preMoveRootId: input.preMoveRootId,
+      });
+    }
+  }
+
+  // ── 5. ALLOWED_OPPONENT_MATE ──
+  // Blunder + mateVerdict "lost" + post-move eval is mate for opponent +
+  // pre-move eval was NOT mate for opponent + stable post-move PV.
+  // Graph-builder re-verifies PV reaches checkmate and mate-distance matches.
+  if (
+    input.quality === "Blunder" &&
+    input.mateVerdictKind === "lost" &&
+    input.evalAfterPlayed.type === "mate" &&
+    input.postMovePvId &&
+    input.postMoveRootId &&
+    input.postMovePvStability === "stable" &&
+    input.postMovePvMoves &&
+    input.postMovePvMoves.length >= 1
+  ) {
+    const opponent = input.moverColor === "w" ? "black" : "white";
+    const mateWinner = input.evalAfterPlayed.winner;
+    if (mateWinner === opponent) {
+      const preIsMateForOpp =
+        input.preMoveRootEval.type === "mate" &&
+        input.preMoveRootEval.winner === opponent;
+      if (!preIsMateForOpp) {
+        const reply = input.postMovePvMoves[0];
+        if (reply.uci && reply.san) {
+          facts.push({
+            kind: "allowed_opponent_mate",
+            ply: input.ply,
+            moverColor: input.moverColor,
+            opponent,
+            replyUci: reply.uci,
+            replySan: reply.san,
+            postMoveFen: input.postMoveFen,
+            postMovePvId: input.postMovePvId,
+            postMoveRootId: input.postMoveRootId,
+            mateIn: input.evalAfterPlayed.in,
+          });
+        }
+      }
+    }
   }
 
   return facts;
