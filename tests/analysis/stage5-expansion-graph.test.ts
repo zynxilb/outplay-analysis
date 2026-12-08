@@ -194,6 +194,10 @@ const PGN_FOOLS = `[Event "t"]
 function buildAllowedMateFixture(overrides: {
   mateIn?: number;
   preWasMate?: boolean;
+  pvRootId?: string;
+  pvSan?: string;
+  pvRootEval?: Evaluation;
+  dropMateVerdict?: boolean;
 } = {}) {
   const positions = replayPgn(PGN_FOOLS).positions;
   const preFen = positions[2].fen;   // after 1.f3 e5, white to move
@@ -202,9 +206,9 @@ function buildAllowedMateFixture(overrides: {
   const root = mkRoot("root-post", postFen);
   const pv = mkPv(
     "pv-post",
-    "root-post",
-    { type: "mate", in: 1, winner: "black" },
-    [{ uci: "d8h4", san: "Qh4#" }],
+    overrides.pvRootId ?? "root-post",
+    overrides.pvRootEval ?? { type: "mate", in: 1, winner: "black" },
+    [{ uci: "d8h4", san: overrides.pvSan ?? "Qh4#" }],
   );
 
   const preEval: Evaluation = overrides.preWasMate
@@ -219,7 +223,13 @@ function buildAllowedMateFixture(overrides: {
     verdict: { kind: "lost" },
   };
 
-  const move = mkMove(3, "g4", "Blunder", { type: "mate", in: 1, winner: "black" }, mateVerdict);
+  const move = mkMove(
+    3,
+    "g4",
+    "Blunder",
+    { type: "mate", in: 1, winner: "black" },
+    overrides.dropMateVerdict ? null : mateVerdict,
+  );
 
   const fact: EvidenceFact = {
     kind: "allowed_opponent_mate",
@@ -263,6 +273,30 @@ test("graph: ALLOWED_OPPONENT_MATE rejects mate-distance mismatch", () => {
 
 test("graph: ALLOWED_OPPONENT_MATE rejects pre-move already-mate-for-opponent", () => {
   const { game, fact } = buildAllowedMateFixture({ preWasMate: true });
+  assert.throws(() => buildEvidenceGraph([fact], game), ContractViolation);
+});
+
+test("graph: ALLOWED_OPPONENT_MATE rejects mismatched PV.rootId", () => {
+  const { game, fact } = buildAllowedMateFixture({ pvRootId: "root-other" });
+  assert.throws(() => buildEvidenceGraph([fact], game), ContractViolation);
+});
+
+test("graph: ALLOWED_OPPONENT_MATE rejects mismatched registered PV SAN", () => {
+  // PV[0].uci stays d8h4 (legal, produces Qh4#), but PV[0].san says something else.
+  const { game, fact } = buildAllowedMateFixture({ pvSan: "Qh5#" });
+  assert.throws(() => buildEvidenceGraph([fact], game), ContractViolation);
+});
+
+test("graph: ALLOWED_OPPONENT_MATE rejects mismatched pv.rootEval", () => {
+  // pv.rootEval is a mate but with the wrong distance (2 instead of 1).
+  const { game, fact } = buildAllowedMateFixture({
+    pvRootEval: { type: "mate", in: 2, winner: "black" },
+  });
+  assert.throws(() => buildEvidenceGraph([fact], game), ContractViolation);
+});
+
+test("graph: ALLOWED_OPPONENT_MATE rejects missing mateVerdict", () => {
+  const { game, fact } = buildAllowedMateFixture({ dropMateVerdict: true });
   assert.throws(() => buildEvidenceGraph([fact], game), ContractViolation);
 });
 
@@ -404,7 +438,10 @@ test("pipeline: LOST_BEST_MOVE end-to-end", async () => {
   const localized = game.localizedExplanations.get(1);
   assert.ok(localized, "expected localized explanation at ply 1");
   assert.equal(localized!.templateId, "LOST_BEST_MOVE");
-  assert.match(localized!.text, /كان d4/);
+  assert.equal(
+    localized!.text,
+    "كان d4 أفضل بكثير؛ نقلتك كانت خطأً فادحًا.",
+  );
 });
 
 test("pipeline: ALLOWED_OPPONENT_MATE end-to-end", async () => {
@@ -433,5 +470,8 @@ test("pipeline: ALLOWED_OPPONENT_MATE end-to-end", async () => {
   const localized = game.localizedExplanations.get(3);
   assert.ok(localized, "expected localized explanation at ply 3");
   assert.equal(localized!.templateId, "ALLOWED_OPPONENT_MATE");
-  assert.match(localized!.text, /Qh4#/);
+  assert.equal(
+    localized!.text,
+    "بعد نقلتك، أظهر التحليل أن الخصم يستطيع فرض المات بدءًا من Qh4#.",
+  );
 });

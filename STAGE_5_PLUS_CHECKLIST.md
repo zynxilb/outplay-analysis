@@ -93,7 +93,11 @@ Any new fact MUST satisfy:
 
 4. **The planner priority is documented.** Facts about immediate danger (opponent mate) rank above facts about missed opportunity (own mate, better move). If two facts can fire on the same ply, the priority ordering is the tie-breaker.
 
-5. **Silence on any missing or inconsistent evidence.** Missing PV, unstable PV, missing classified move, mismatched FEN, mismatched root, mismatched SAN, mismatched mate distance — every one of these must throw `ContractViolation` in graph-builder, not silently produce a fact.
+5. **Correct handling of missing vs inconsistent evidence.** Distinguish two cases:
+   - **Missing prerequisite** (no PV supplied, PV absent from `game.pvs`, no classified move, terminal position without a post-move search): extraction produces no fact. The ply stays silent — no explanation is shown, no error is raised.
+   - **Inconsistent evidence supplied as a fact** (mismatched FEN, mismatched PV SAN, mismatched PV/root IDs, mismatched mate distance, mismatched mate verdict, non-replayable PV): graph-builder throws `ContractViolation` before node creation. This is a bug in the extraction or in upstream data, not a normal game state.
+
+   Rule of thumb: absence of evidence is silence; contradictory evidence is a violation.
 
 6. **Tests must cover four layers:**
    - **Extraction** — fires on valid input, does NOT fire on each missing/malformed precondition
