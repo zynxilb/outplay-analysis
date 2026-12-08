@@ -598,12 +598,46 @@ export function buildEvidenceGraph(
             `LOST_BEST_MOVE PV[0] does not match bestMoveUci`,
           );
         }
+        // Reviewer gap 1A: registered PV SAN must match what the renderer
+        // will display. The renderer emits pv.moves[0].san, so it must
+        // equal both fact.bestMoveSan (already verified) and the SAN
+        // produced by replaying PV[0].uci from preMoveFen.
+        if (pv.moves[0].san !== fact.bestMoveSan) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE PV[0].san "${pv.moves[0].san}" != fact.bestMoveSan "${fact.bestMoveSan}"`,
+          );
+        }
         // Verify root FEN matches
         const root = getRootOrThrow(fact.preMoveRootId, game);
         if (root.fen !== fact.preMoveFen) {
           throw new ContractViolation(
             "EvidenceGraph",
             `LOST_BEST_MOVE root.fen "${root.fen}" != preMoveFen`,
+          );
+        }
+        // Reviewer gap 1B: PV must belong to the registered root.
+        if (pv.rootId !== root.id) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE PV.rootId "${pv.rootId}" != root.id "${root.id}"`,
+          );
+        }
+        // Reviewer gap 1C: played move must be the actual PGN move.
+        // Resolve move.san via chess.js from preMoveFen and compare to
+        // fact.playedMoveUci. Without this, the fact claims the player
+        // played a move that may differ from what the PGN records.
+        const resolvedPlayedUci = sanToUci(fact.preMoveFen, move.san);
+        if (resolvedPlayedUci === null) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE cannot resolve move.san "${move.san}" from preMoveFen`,
+          );
+        }
+        if (resolvedPlayedUci !== fact.playedMoveUci) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `LOST_BEST_MOVE fact.playedMoveUci "${fact.playedMoveUci}" != resolved PGN move "${resolvedPlayedUci}" (san "${move.san}")`,
           );
         }
         
@@ -700,6 +734,31 @@ export function buildEvidenceGraph(
             `ALLOWED_OPPONENT_MATE mateIn mismatch: move=${move.evaluation.in} fact=${fact.mateIn}`,
           );
         }
+        // Reviewer gap 3C: independently confirm the classified move's
+        // mateVerdict exists and is "lost", and that the pre-move
+        // evaluation was NOT already mate for the opponent. Extraction
+        // checked this, but the graph builder must re-verify.
+        if (!move.mateVerdict) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE requires move.mateVerdict, got null`,
+          );
+        }
+        if (move.mateVerdict.verdict.kind !== "lost") {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE requires move.mateVerdict.verdict.kind === "lost", got "${move.mateVerdict.verdict.kind}"`,
+          );
+        }
+        if (
+          move.mateVerdict.before.type === "mate" &&
+          move.mateVerdict.before.winner === fact.opponent
+        ) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE pre-move eval was already mate for opponent`,
+          );
+        }
         // Verify PV exists, is stable, head matches, reaches checkmate
         const pv = getPvOrThrow(fact.postMovePvId, game);
         if (pv.stability !== "stable") {
@@ -715,7 +774,9 @@ export function buildEvidenceGraph(
           );
         }
         const replayProbe = new Chess(fact.postMoveFen);
-        for (const m of pv.moves) {
+        let replayPlyCount = 0;
+        for (let i = 0; i < pv.moves.length; i++) {
+          const m = pv.moves[i];
           const r = replayProbe.move({
             from: m.uci.slice(0, 2),
             to: m.uci.slice(2, 4),
@@ -724,14 +785,33 @@ export function buildEvidenceGraph(
           if (!r) {
             throw new ContractViolation(
               "EvidenceGraph",
-              `ALLOWED_OPPONENT_MATE PV not replayable at move "${m.uci}"`,
+              `ALLOWED_OPPONENT_MATE PV not replayable at move[${i}] "${m.uci}"`,
             );
           }
+          // Reviewer gap 2B: registered SAN must match replayed SAN
+          // for every PV move (the renderer displays SAN, not UCI).
+          if (r.san !== m.san) {
+            throw new ContractViolation(
+              "EvidenceGraph",
+              `ALLOWED_OPPONENT_MATE PV[${i}].san mismatch: registered "${m.san}" vs replay "${r.san}"`,
+            );
+          }
+          replayPlyCount++;
         }
         if (!replayProbe.isCheckmate()) {
           throw new ContractViolation(
             "EvidenceGraph",
             `ALLOWED_OPPONENT_MATE PV does not reach checkmate`,
+          );
+        }
+        // Reviewer gap 2A: independent mate-distance verification.
+        // The opponent moves first in the PV, so mate-in-N means
+        // 2N-1 plies from postMoveFen. Math.ceil(plies / 2) = N.
+        const replayedMateIn = Math.ceil(replayPlyCount / 2);
+        if (replayedMateIn !== fact.mateIn) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE mateIn mismatch: replayed ${replayedMateIn} (${replayPlyCount} plies) vs fact ${fact.mateIn}`,
           );
         }
         // Verify root FEN matches
@@ -740,6 +820,23 @@ export function buildEvidenceGraph(
           throw new ContractViolation(
             "EvidenceGraph",
             `ALLOWED_OPPONENT_MATE root.fen "${root.fen}" != postMoveFen`,
+          );
+        }
+        // Reviewer gap 2C: PV must belong to the registered root, and
+        // its root evaluation must be exactly the classified move's
+        // mate evaluation. Catches a PV registered for a different
+        // position or a different depth eval than the one the fact
+        // claims to be substantiating.
+        if (pv.rootId !== root.id) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE PV.rootId "${pv.rootId}" != root.id "${root.id}"`,
+          );
+        }
+        if (JSON.stringify(pv.rootEval) !== JSON.stringify(move.evaluation)) {
+          throw new ContractViolation(
+            "EvidenceGraph",
+            `ALLOWED_OPPONENT_MATE PV.rootEval does not match classified evaluation`,
           );
         }
         
