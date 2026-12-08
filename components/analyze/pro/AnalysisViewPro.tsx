@@ -18,6 +18,7 @@ import { DestinationQualityBadge, InlineQualityDot } from "./badges";
 import { QUALITY_META } from "./quality";
 import { playChessTone } from "./audio";
 import { buildTimelineFromGame, type ComputedPly } from "./timeline";
+import { QualityBreakdown } from "../QualityBreakdown";
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 const RANKS = ["8", "7", "6", "5", "4", "3", "2", "1"] as const;
@@ -286,6 +287,11 @@ export function AnalysisViewPro({
           </p>
         </div>
       )}
+
+      {/* Quality summary — counts per classification level */}
+      <div className="shrink-0 px-3 lg:px-4 pt-2 max-w-6xl w-full mx-auto" dir="rtl">
+        <QualityBreakdown moves={game.moves} />
+      </div>
 
       {/* Workspace */}
       <main className="w-full flex-1 min-h-0 flex flex-col justify-between lg:max-w-6xl lg:mx-auto lg:px-4 lg:py-3 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-center">
