@@ -115,7 +115,7 @@ Any new fact MUST satisfy:
 
 - **BOOK annotation** is deferred. Lichess Opening Explorer now requires authentication; the proposal to call it anonymously from the frontend bundle is invalid. A future implementation should either (a) use a bundled local opening dataset, or (b) go through an authenticated backend that does not expose tokens to the client.
 
-- **Stage 6 (motifs)** and **Stage 7 (advanced refutations)** remain deferred per architect rulings. Stage 8 is certified at `2a9e35f`.
+- **Stage 6 (motifs)**, **Stage 7 (advanced refutations)**, and **Retry mode** remain deferred per architect rulings. Stage 8 is certified at `2a9e35f`; Stage 5+ is certified at `b5c2bfa`.
 
 ---
 

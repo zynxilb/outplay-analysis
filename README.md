@@ -88,17 +88,60 @@ obligations must be documented before distributing the engine.
 
 ## Current status
 
-- **Stages 1-2.1:** Certified (see historical milestones above).
-- **Stages 3-5:** Certified — classifier, pipeline, Arabic
-  explanation, evidence extraction, planner, refutations. See
-  commit history and STAGE_8_CHECKLIST.md.
-- **Stage 8:** All 8 acceptance criteria closed. Engine layer
-  uses Lichess Cloud Eval. Evidence-first contract in place —
-  no fabricated best moves, no classification without verified
-  evidence, typed failure propagation. Pending final reviewer
-  certification.
-- **Deferred (not certified):** Stage 6 (motifs), Stage 7
-  (advanced refutation modes: punishment, best_response).
-- **Not certified for public launch** until classification
-  accuracy is validated against additional classical games.
-- **Tests:** Run `npm test` — the count changes with each commit.
+v0.9 (in preparation, targeting first public release).
+
+### Certified stages
+
+- **Stages 1-5:** Certified. Types, contracts, engine layer,
+  evaluation, pipeline, evidence extraction, Arabic rendering,
+  refutations.
+- **Stage 5+ expansion:** Certified at b5c2bfa. Adds
+  LOST_BEST_MOVE (better alternative when a serious mistake is
+  played) and ALLOWED_OPPONENT_MATE (opponent forced mate was
+  allowed by the played move). MATE_DELIVERED and MISSED_MATE
+  remain.
+- **Stage 8:** Certified at 2a9e35f. Deployment-verified on two
+  production URLs with real Lichess Cloud Eval.
+
+### User-facing features (v0.9)
+
+- PGN import: paste, drag-and-drop, or file picker (drag and
+  drop added in Path B item C).
+- Move-by-move review with board, quality badges, evaluation
+  label, and Arabic explanation per ply.
+- QualityBreakdown summary (counts per classification level).
+- Refutation preview: "شاهد البديل على الرقعة" shows the
+  engine's better line.
+- Keyboard navigation (← →), flip board, sound toggle.
+
+### Not in v0.9 (deferred)
+
+- Stage 6: motif detection (fork, pin, skewer, discovered
+  attack, removing the defender).
+- Stage 7: advanced refutation modes (punishment,
+  best_response).
+- Retry mode (interactive "play the better move" trainer):
+  deferred to v1.0. Mockup-only in earlier designs, never
+  implemented in the production UI.
+- BOOK annotation for opening moves: deferred pending an
+  authenticated or offline opening-book data source.
+- MATERIAL_LOST explanation fact: deferred pending a
+  redesign that inspects the opponent's verified PV rather
+  than the pre/post FEN of the player's own move.
+
+### Known limitations
+
+- Analysis uses Lichess Cloud Eval. Positions not in the
+  cloud appear as "لم تُحلل هذه النقلة" rather than a
+  fabricated classification.
+- Analysis takes ~7s for a typical game on a good connection;
+  slower on mobile networks.
+- Classification accuracy has been validated on a limited set
+  of reference games. Some evaluations may differ from
+  human-expert annotations on tactical sacrifices and long
+  combinations.
+
+### Tests
+
+Run `npm test`. The count changes with each commit; no fixed
+number is stored here.
