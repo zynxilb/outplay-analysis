@@ -84,8 +84,8 @@ export function ImportView({
   return (
     <div className="max-w-2xl mx-auto space-y-6 pt-8">
       <header className="text-center space-y-2">
-        <h1 className="text-3xl font-bold text-[#EEEEEE]">تحليل مباراة</h1>
-        <p className="text-[#8B8F98]">
+        <h1 className="text-3xl font-bold text-[#2C2A26]">تحليل مباراة</h1>
+        <p className="text-[#6B6357]">
           ارفع ملف PGN، أو الصق النص، أو جرّب المثال.
         </p>
       </header>
@@ -94,21 +94,21 @@ export function ImportView({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`bg-[#16171B] border p-5 space-y-4 transition-colors ${
+        className={`bg-white border p-5 space-y-4 transition-colors ${
           isDragging
-            ? "border-[#D84040] bg-[#1A1112]"
-            : "border-[#1F2229]"
+            ? "border-[#5A8A3A] bg-[#E8F4E0]"
+            : "border-[#E8E1D5]"
         }`}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="text-sm text-[#8B8F98] hover:text-[#EEEEEE] underline transition-colors"
+            className="text-sm text-[#6B6357] hover:text-[#2C2A26] underline transition-colors"
           >
             رفع ملف PGN
           </button>
-          <span className="text-xs text-[#6D6D75]">
+          <span className="text-xs text-[#8E8578]">
             {isDragging ? "أفلت الملف هنا" : "أو اسحب الملف داخل هذا الصندوق"}
           </span>
         </div>
@@ -123,7 +123,7 @@ export function ImportView({
         />
 
         {error && (
-          <p className="text-sm text-[#FCA5A5] bg-[#D84040]/10 border border-[#D84040]/30 px-3 py-2">
+          <p className="text-sm text-[#C7362A] bg-[#FCEAE8] border border-[#C7362A]/30 px-3 py-2">
             {error}
           </p>
         )}
@@ -135,7 +135,7 @@ export function ImportView({
             if (error) setError(null);
           }}
           placeholder={'[Event "..."]  —  مثال\n1.e4 e5 2.Nf3 ...'}
-          className="w-full h-52 p-3 bg-[#0D0E11] border border-[#1F2229] text-[#EEEEEE] text-sm resize-none focus:outline-none focus:border-[#D84040]"
+          className="w-full h-52 p-3 bg-[#FAF7F2] border border-[#E8E1D5] text-[#2C2A26] text-sm resize-none focus:outline-none focus:border-[#5A8A3A]"
           dir="ltr"
           style={{ fontFamily: "var(--font-jetbrains-mono)" }}
         />
@@ -146,7 +146,7 @@ export function ImportView({
               setPgn(OPERA_PGN);
               if (error) setError(null);
             }}
-            className="text-sm text-[#8B8F98] hover:text-[#EEEEEE] underline transition-colors"
+            className="text-sm text-[#6B6357] hover:text-[#2C2A26] underline transition-colors"
           >
             جرّب مثال — مباراة الأوبرا
           </button>
@@ -154,14 +154,14 @@ export function ImportView({
           <button
             onClick={() => onAnalyze(pgn)}
             disabled={!canSubmit}
-            className="bg-[#D84040] hover:bg-[#B83535] disabled:bg-[#3A3D45] disabled:cursor-not-allowed text-white px-6 py-2 font-semibold transition-colors"
+            className="bg-[#5A8A3A] hover:bg-[#4A7530] disabled:bg-[#E8E1D5] disabled:cursor-not-allowed text-white px-6 py-2 font-semibold transition-colors"
           >
             ابدأ التحليل
           </button>
         </div>
       </div>
 
-      <p className="text-xs text-[#6D6D75] text-center leading-relaxed">
+      <p className="text-xs text-[#8E8578] text-center leading-relaxed">
         التحليل يعمل في متصفحك — المباراة لا تُرسل إلى أي خادم.
       </p>
     </div>

@@ -160,7 +160,7 @@ export function AnalysisViewPro({
     if (!activePly) {
       return {
         badgeLabel: "بداية",
-        badgeClasses: "bg-white/10 text-zinc-200 border-white/15",
+        badgeClasses: "bg-white/10 text-zinc-200 border-[#E8E1D5]",
         movePrefix: "",
         moveSan: "Start",
         evalLabel: "—",
@@ -170,7 +170,7 @@ export function AnalysisViewPro({
     const meta = activePly.quality ? QUALITY_META[activePly.quality] : null;
     return {
       badgeLabel: meta ? meta.labelAr : "لم تُحلل",
-      badgeClasses: meta ? meta.pillClasses : "bg-white/5 text-zinc-400 border-white/10",
+      badgeClasses: meta ? meta.pillClasses : "bg-white/5 text-zinc-400 border-[#E8E1D5]",
       movePrefix: `${activePly.moveNumber}${activePly.color === "w" ? "." : "..."}`,
       moveSan: activePly.san,
       evalLabel: activePly.evalLabel,
@@ -214,12 +214,12 @@ export function AnalysisViewPro({
       <main className="min-h-screen flex items-center justify-center p-6">
         <div className="max-w-md text-center space-y-4">
           <h1 className="text-2xl font-bold text-[#D84040]">تعذّر التحليل</h1>
-          <p className="text-[#8B8F98]">
+          <p className="text-[#6B6357]">
             لم نتمكن من تحليل هذه المباراة. تأكد من صحة صيغة PGN.
           </p>
           <button
             onClick={onReset}
-            className="bg-[#D84040] hover:bg-[#B83535] text-white px-5 py-2 font-semibold"
+            className="bg-[#5A8A3A] hover:bg-[#4A7530] text-white px-5 py-2 font-semibold"
           >
             حاول مرة أخرى
           </button>
@@ -229,15 +229,15 @@ export function AnalysisViewPro({
   }
 
   return (
-    <div className="h-[100dvh] lg:h-screen w-screen overflow-hidden flex flex-col bg-[#090A0D] text-[#F8FAFC]">
+    <div className="h-[100dvh] lg:h-screen w-screen overflow-hidden flex flex-col bg-[#FAF7F2] text-[#2C2A26]">
       {/* Header */}
-      <header className="h-11 px-3 lg:h-12 lg:px-4 shrink-0 border-b border-white/[0.06] flex items-center justify-between max-w-6xl w-full mx-auto">
+      <header className="h-11 px-3 lg:h-12 lg:px-4 shrink-0 border-b border-[#E8E1D5] flex items-center justify-between max-w-6xl w-full mx-auto">
         <div className="flex items-center gap-2.5" dir="ltr">
-          <span className="font-mono text-sm font-bold tracking-tight text-[#F8FAFC] whitespace-nowrap shrink-0">
+          <span className="font-mono text-sm font-bold tracking-tight text-[#2C2A26] whitespace-nowrap shrink-0">
             Outplay
           </span>
         </div>
-        <h1 className="text-xs sm:text-sm font-semibold text-[#CBD5E1] whitespace-nowrap shrink-0" dir="rtl">
+        <h1 className="text-xs sm:text-sm font-semibold text-[#4A4740] whitespace-nowrap shrink-0" dir="rtl">
           مراجعة المباراة
         </h1>
         <div className="flex items-center gap-1 shrink-0">
@@ -246,7 +246,7 @@ export function AnalysisViewPro({
             onClick={() => setIsFlipped((f) => !f)}
             title="قلب الرقعة"
             aria-label="قلب الرقعة"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#6B6357] hover:text-[#2C2A26] hover:bg-[#F0EAE0] transition-colors"
           >
             <FlipVertical2 className="w-4 h-4" />
           </button>
@@ -255,7 +255,7 @@ export function AnalysisViewPro({
             onClick={() => setSoundEnabled((s) => !s)}
             title={soundEnabled ? "كتم الصوت" : "تفعيل الصوت"}
             aria-label={soundEnabled ? "كتم الصوت" : "تفعيل الصوت"}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#6B6357] hover:text-[#2C2A26] hover:bg-[#F0EAE0] transition-colors"
           >
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
@@ -264,7 +264,7 @@ export function AnalysisViewPro({
             onClick={onReset}
             title="مباراة جديدة"
             aria-label="مباراة جديدة"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#6B6357] hover:text-[#2C2A26] hover:bg-[#F0EAE0] transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -274,7 +274,7 @@ export function AnalysisViewPro({
       {/* Partial-analysis banner + device-speed note */}
       {game.status !== "complete" && (
         <div dir="rtl" className="shrink-0 px-3 lg:px-4 pt-2 max-w-6xl w-full mx-auto space-y-1">
-          <div className="bg-[#E0B252]/10 border border-[#E0B252]/30 text-[#E0B252] text-xs sm:text-sm px-3 py-2 rounded-lg">
+          <div className="bg-[#FFF8E5] border border-[#E0B252]/40 text-[#8A6A1E] text-xs sm:text-sm px-3 py-2 rounded-lg">
             تحليل جزئي — بعض النقلات لم تُحلَّل. النتائج الظاهرة مبنية على ما اكتمل فقط.
             {game.failures.length > 0 && (
               <span className="opacity-80">
@@ -282,7 +282,7 @@ export function AnalysisViewPro({
               </span>
             )}
           </div>
-          <p className="text-[11px] text-[#6D6D75] px-1">
+          <p className="text-[11px] text-[#8E8578] px-1">
             بعض النقلات غير مغطاة في قاعدة Lichess السحابية — تظهر كـ "لم تُحلل" بدلاً من تصنيف قد يكون مضللاً.
           </p>
         </div>
@@ -295,46 +295,10 @@ export function AnalysisViewPro({
 
       {/* Workspace */}
       <main className="w-full flex-1 min-h-0 flex flex-col justify-between lg:max-w-6xl lg:mx-auto lg:px-4 lg:py-3 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-center">
-        {/* Mobile coach strip */}
-        <div className="lg:hidden shrink-0 px-3 py-2" dir="rtl">
-          <div className="bg-[#1A1E29] border-t border-white/15 border-x border-b border-white/[0.06] shadow-xl rounded-xl px-3 py-2 flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                {activePly?.quality && refutationStep === null && (
-                  <InlineQualityDot quality={activePly.quality} />
-                )}
-                <h2 className="text-[14px] font-bold text-[#F8FAFC] leading-tight whitespace-nowrap shrink-0">
-                  {coachDisplay.badgeLabel}
-                </h2>
-                <span
-                  dir="ltr"
-                  style={{ unicodeBidi: "isolate" }}
-                  className="inline-flex items-center font-mono text-xs font-bold text-white bg-white/[0.06] px-2 py-0.5 rounded-md tabular-nums whitespace-nowrap shrink-0"
-                >
-                  {coachDisplay.movePrefix
-                    ? `${coachDisplay.movePrefix} ${coachDisplay.moveSan}`
-                    : coachDisplay.moveSan}
-                </span>
-              </div>
-              <span
-                dir="ltr"
-                style={{ unicodeBidi: "isolate" }}
-                className="font-mono text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-md bg-[#090A0D]/80 border border-white/10 text-[#F8FAFC] whitespace-nowrap shrink-0"
-              >
-                {coachDisplay.evalLabel}
-              </span>
-            </div>
-            <p className="text-[12.5px] leading-snug text-[#CBD5E1] line-clamp-2">
-              {coachDisplay.coachText}
-            </p>
-          </div>
-        </div>
-
-        {/* Board column */}
         <section className="shrink-0 px-3 py-1 lg:p-0 lg:col-span-7 flex items-center justify-center lg:h-full lg:min-h-0">
           <div
             dir="ltr"
-            className="relative w-full max-w-[min(100vw-1.5rem,46dvh)] lg:max-w-[calc(100vh-5rem)] lg:max-h-[calc(100vh-5rem)] aspect-square mx-auto rounded-xl overflow-hidden border border-white/10 bg-[#141720] shadow-[0_24px_60px_rgba(0,0,0,0.7)]"
+            className="relative w-full max-w-[min(100vw-1.5rem,46dvh)] lg:max-w-[calc(100vh-5rem)] lg:max-h-[calc(100vh-5rem)] aspect-square mx-auto rounded-xl overflow-hidden border border-[#E8E1D5] bg-[#141720] shadow-[0_24px_60px_rgba(0,0,0,0.7)]"
           >
             <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
               {displayRanks.map((rank, rIdx) =>
@@ -350,29 +314,29 @@ export function AnalysisViewPro({
                       key={sq}
                       className="relative flex items-center justify-center"
                       style={{
-                        backgroundColor: isLight ? "#4B5366" : "#262A34",
+                        backgroundColor: isLight ? "#EBECD0" : "#739552",
                       }}
                     >
                       {/* File/rank labels */}
                       {rIdx === 7 && (
-                        <span className="absolute bottom-0.5 left-1 text-[8px] sm:text-[9px] text-slate-500 font-mono pointer-events-none select-none">
+                        <span className="absolute bottom-0.5 left-1 text-[8px] sm:text-[9px] text-[#8E8578] font-mono pointer-events-none select-none">
                           {file}
                         </span>
                       )}
                       {cIdx === 0 && (
-                        <span className="absolute top-0.5 left-1 text-[8px] sm:text-[9px] text-slate-500 font-mono pointer-events-none select-none">
+                        <span className="absolute top-0.5 left-1 text-[8px] sm:text-[9px] text-[#8E8578] font-mono pointer-events-none select-none">
                           {rank}
                         </span>
                       )}
                       {/* Highlights */}
                       {isFrom && (
-                        <div className="absolute inset-0 bg-[#D84040]/25 pointer-events-none" />
+                        <div className="absolute inset-0 bg-[#5A8A3A]/30 pointer-events-none" />
                       )}
                       {isTo && (
-                        <div className="absolute inset-0 bg-[#D84040]/20 border-2 border-[#D84040]/60 pointer-events-none" />
+                        <div className="absolute inset-0 bg-[#5A8A3A]/25 border-2 border-[#5A8A3A]/70 pointer-events-none" />
                       )}
                       {isKing && (
-                        <div className="absolute inset-0 bg-[#D84040]/30 pointer-events-none" />
+                        <div className="absolute inset-0 bg-[#C7362A]/40 pointer-events-none" />
                       )}
                       {/* Piece */}
                       {cell && (
@@ -424,11 +388,66 @@ export function AnalysisViewPro({
             )}
           </div>
         </section>
+        {/* Mobile eval bar */}
+        <div className="lg:hidden shrink-0 px-3 pt-1" dir="ltr">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10px] text-[#8E8578] tabular-nums w-10 text-right">
+              {coachDisplay.evalLabel}
+            </span>
+            <div className="flex-1 h-2 bg-[#E8E1D5] rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#5A8A3A] transition-transform duration-200 ease-out"
+                style={{
+                  width: "100%",
+                  transform: `scaleX(${evalPct / 100})`,
+                  transformOrigin: "left",
+                }}
+              />
+            </div>
+          </div>
+        </div>
+{/* Mobile coach strip */}
+        <div className="lg:hidden shrink-0 px-3 py-2" dir="rtl">
+          <div className="bg-white border-t border-[#E8E1D5] border-x border-b border-[#E8E1D5] shadow-sm rounded-xl px-3 py-2 flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {activePly?.quality && refutationStep === null && (
+                  <InlineQualityDot quality={activePly.quality} />
+                )}
+                <h2 className="text-[14px] font-bold text-[#2C2A26] leading-tight whitespace-nowrap shrink-0">
+                  {coachDisplay.badgeLabel}
+                </h2>
+                <span
+                  dir="ltr"
+                  style={{ unicodeBidi: "isolate" }}
+                  className="inline-flex items-center font-mono text-xs font-bold text-white bg-white/[0.06] px-2 py-0.5 rounded-md tabular-nums whitespace-nowrap shrink-0"
+                >
+                  {coachDisplay.movePrefix
+                    ? `${coachDisplay.movePrefix} ${coachDisplay.moveSan}`
+                    : coachDisplay.moveSan}
+                </span>
+              </div>
+              <span
+                dir="ltr"
+                style={{ unicodeBidi: "isolate" }}
+                className="font-mono text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-md bg-[#FAF7F2]/80 border border-[#E8E1D5] text-[#2C2A26] whitespace-nowrap shrink-0"
+              >
+                {coachDisplay.evalLabel}
+              </span>
+            </div>
+            <p className="text-[12.5px] leading-snug text-[#4A4740] line-clamp-2">
+              {coachDisplay.coachText}
+            </p>
+          </div>
+        </div>
+
+        {/* Board column */}
+        
 
         {/* Right column (desktop) */}
         <section className="hidden lg:flex lg:col-span-5 h-full max-h-[calc(100vh-5rem)] flex-col justify-between gap-3 min-h-0">
           {/* Coach card */}
-          <div dir="rtl" className="bg-[#1A1E29] border border-white/15 rounded-xl p-4 space-y-2 shadow-xl">
+          <div dir="rtl" className="bg-white border border-[#E8E1D5] rounded-xl p-4 space-y-2 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {activePly?.quality && refutationStep === null && (
@@ -452,18 +471,18 @@ export function AnalysisViewPro({
               <span
                 dir="ltr"
                 style={{ unicodeBidi: "isolate" }}
-                className="font-mono text-xs font-semibold tabular-nums px-2 py-0.5 rounded-md bg-[#090A0D]/80 border border-white/10 text-[#F8FAFC] whitespace-nowrap"
+                className="font-mono text-xs font-semibold tabular-nums px-2 py-0.5 rounded-md bg-[#FAF7F2]/80 border border-[#E8E1D5] text-[#2C2A26] whitespace-nowrap"
               >
                 {coachDisplay.evalLabel}
               </span>
             </div>
-            <p className="text-[13.5px] leading-relaxed text-[#CBD5E1]">
+            <p className="text-[13.5px] leading-relaxed text-[#4A4740]">
               {coachDisplay.coachText}
             </p>
           </div>
 
           {/* Move table */}
-          <div dir="ltr" className="flex-1 min-h-0 overflow-y-auto bg-[#141519] border border-white/10 rounded-xl p-2 outplay-scroll">
+          <div dir="ltr" className="flex-1 min-h-0 overflow-y-auto bg-white border border-[#E8E1D5] rounded-xl p-2 outplay-scroll">
             <div className="grid grid-cols-[auto_1fr_1fr] gap-x-2 gap-y-0.5 text-sm">
               {Array.from({ length: Math.ceil(timeline.length / 2) }, (_, rowIdx) => {
                 const moveNum = rowIdx + 1;
@@ -473,7 +492,7 @@ export function AnalysisViewPro({
                 const bMove = timeline[blackPly];
                 return (
                   <div key={moveNum} className="contents">
-                    <span className="font-mono text-xs text-slate-500 tabular-nums px-2 py-1 text-right">
+                    <span className="font-mono text-xs text-[#8E8578] tabular-nums px-2 py-1 text-right">
                       {moveNum}.
                     </span>
                     {wMove ? (
@@ -530,10 +549,10 @@ export function AnalysisViewPro({
           <div className="space-y-2 shrink-0">
             {/* Eval bar */}
             <div className="flex items-center gap-2" dir="ltr">
-              <span className="font-mono text-[10px] text-slate-500 tabular-nums w-10 text-right">
+              <span className="font-mono text-[10px] text-[#8E8578] tabular-nums w-10 text-right">
                 {coachDisplay.evalLabel}
               </span>
-              <div className="flex-1 h-1.5 bg-[#262A34] rounded-full overflow-hidden">
+              <div className="flex-1 h-1.5 bg-[#E8E1D5] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-white transition-transform duration-200 ease-out"
                   style={{
@@ -550,7 +569,7 @@ export function AnalysisViewPro({
               <button
                 onClick={() => goToPly(currentPly - 1)}
                 disabled={currentPly === 0}
-                className="h-9 bg-[#1A1E29] border border-white/10 rounded-lg text-slate-300 hover:text-white hover:bg-[#262A34] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                className="h-9 bg-white border border-[#E8E1D5] rounded-lg text-[#6B6357] hover:text-[#2C2A26] hover:bg-[#E8E1D5] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
                 aria-label="السابق"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -558,7 +577,7 @@ export function AnalysisViewPro({
               <button
                 onClick={() => goToPly(currentPly + 1)}
                 disabled={currentPly === timeline.length}
-                className="h-9 bg-[#1A1E29] border border-white/10 rounded-lg text-slate-300 hover:text-white hover:bg-[#262A34] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                className="h-9 bg-white border border-[#E8E1D5] rounded-lg text-[#6B6357] hover:text-[#2C2A26] hover:bg-[#E8E1D5] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
                 aria-label="التالي"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -573,7 +592,7 @@ export function AnalysisViewPro({
                 className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   showBestArrow
                     ? "bg-[#10B981]/20 border border-[#10B981]/50 text-[#34D399]"
-                    : "bg-[#1A1E29] border border-white/10 text-slate-300 hover:text-white hover:bg-[#262A34] disabled:opacity-40 disabled:cursor-not-allowed"
+                    : "bg-white border border-[#E8E1D5] text-[#6B6357] hover:text-[#2C2A26] hover:bg-[#E8E1D5] disabled:opacity-40 disabled:cursor-not-allowed"
                 }`}
               >
                 <Star className="w-3.5 h-3.5" />
@@ -585,7 +604,7 @@ export function AnalysisViewPro({
                 className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   refutationStep !== null
                     ? "bg-[#D84040]/20 border border-[#D84040]/50 text-[#FCA5A5]"
-                    : "bg-[#1A1E29] border border-white/10 text-slate-300 hover:text-white hover:bg-[#262A34] disabled:opacity-40 disabled:cursor-not-allowed"
+                    : "bg-white border border-[#E8E1D5] text-[#6B6357] hover:text-[#2C2A26] hover:bg-[#E8E1D5] disabled:opacity-40 disabled:cursor-not-allowed"
                 }`}
               >
                 <Swords className="w-3.5 h-3.5" />
@@ -597,7 +616,7 @@ export function AnalysisViewPro({
             <button
               onClick={() => goToPly(currentPly + 1)}
               disabled={currentPly === timeline.length}
-              className="w-full h-11 bg-[#D84040] hover:bg-[#B83535] disabled:bg-[#262A34] disabled:cursor-not-allowed text-white font-bold rounded-lg transition-colors"
+              className="w-full h-11 bg-[#5A8A3A] hover:bg-[#4A7530] disabled:bg-[#E8E1D5] disabled:cursor-not-allowed text-white font-bold rounded-lg transition-colors"
             >
               {currentPly === timeline.length ? "نهاية المباراة" : "النقلة التالية"}
             </button>
@@ -617,8 +636,8 @@ export function AnalysisViewPro({
                   ply.plyIndex === currentPly
                     ? "bg-[#D84040]/20 border border-[#D84040] text-white"
                     : !ply.quality
-                      ? "bg-[#1A1E29]/50 border border-white/5 text-zinc-500 opacity-60"
-                      : "bg-[#1A1E29] border border-white/5 text-slate-300"
+                      ? "bg-white/50 border border-[#E8E1D5] text-zinc-500 opacity-60"
+                      : "bg-white border border-[#E8E1D5] text-[#6B6357]"
                 }`}
               >
                 {ply.quality && <InlineQualityDot quality={ply.quality} />}
@@ -630,14 +649,14 @@ export function AnalysisViewPro({
             <button
               onClick={() => goToPly(currentPly - 1)}
               disabled={currentPly === 0}
-              className="h-9 bg-[#1A1E29] border border-white/10 rounded-lg text-slate-300 hover:text-white disabled:opacity-40 flex items-center justify-center"
+              className="h-9 bg-white border border-[#E8E1D5] rounded-lg text-[#6B6357] hover:text-[#2C2A26] disabled:opacity-40 flex items-center justify-center"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => goToPly(currentPly + 1)}
               disabled={currentPly === timeline.length}
-              className="h-9 bg-[#1A1E29] border border-white/10 rounded-lg text-slate-300 hover:text-white disabled:opacity-40 flex items-center justify-center"
+              className="h-9 bg-white border border-[#E8E1D5] rounded-lg text-[#6B6357] hover:text-[#2C2A26] disabled:opacity-40 flex items-center justify-center"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -649,7 +668,7 @@ export function AnalysisViewPro({
               className={`h-9 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
                 showBestArrow
                   ? "bg-[#10B981]/20 border border-[#10B981]/50 text-[#34D399]"
-                  : "bg-[#1A1E29] border border-white/10 text-slate-300 disabled:opacity-40"
+                  : "bg-white border border-[#E8E1D5] text-[#6B6357] disabled:opacity-40"
               }`}
             >
               <Star className="w-3 h-3" />
@@ -662,7 +681,7 @@ export function AnalysisViewPro({
               className={`h-9 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 ${
                 refutationStep !== null
                   ? "bg-[#D84040]/20 border border-[#D84040]/50 text-[#FCA5A5]"
-                  : "bg-[#1A1E29] border border-white/10 text-slate-300 disabled:opacity-40"
+                  : "bg-white border border-[#E8E1D5] text-[#6B6357] disabled:opacity-40"
               }`}
             >
               <Swords className="w-3 h-3" />
@@ -671,7 +690,7 @@ export function AnalysisViewPro({
           <button
             onClick={() => goToPly(currentPly + 1)}
             disabled={currentPly === timeline.length}
-            className="w-full h-10 bg-[#D84040] hover:bg-[#B83535] disabled:bg-[#262A34] disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg transition-colors"
+            className="w-full h-10 bg-[#5A8A3A] hover:bg-[#4A7530] disabled:bg-[#E8E1D5] disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg transition-colors"
           >
             {currentPly === timeline.length ? "نهاية المباراة" : "النقلة التالية"}
           </button>

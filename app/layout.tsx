@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0D0E11",
-  colorScheme: "dark",
+  themeColor: "#FAF7F2",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
 };
@@ -39,7 +39,7 @@ export default function RootLayout({
       dir="rtl"
       className={`${cairo.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-[#0D0E11] text-[#EEEEEE] antialiased">
+      <body className="bg-[#FAF7F2] text-[#2C2A26] antialiased">
         {children}
       </body>
     </html>

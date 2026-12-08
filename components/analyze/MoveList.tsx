@@ -39,8 +39,8 @@ export function MoveList({
   }
 
   return (
-    <div className="bg-[#16171B] border border-[#1F2229] p-3">
-      <h3 className="text-xs font-semibold text-[#8B8F98] uppercase tracking-wide mb-2">
+    <div className="bg-white border border-[#E8E1D5] rounded-2xl shadow-sm p-3">
+      <h3 className="text-xs font-semibold text-[#6B6357] uppercase tracking-wide mb-2">
         النقلات
       </h3>
       <div className="space-y-0.5 max-h-96 overflow-y-auto">
@@ -50,7 +50,7 @@ export function MoveList({
             className="flex items-center gap-1 text-sm"
           >
             <span
-              className="w-8 text-end text-[#6D6D75] font-mono"
+              className="w-8 text-end text-[#8E8578] font-mono"
               dir="ltr"
             >
               {n}.
@@ -91,7 +91,7 @@ function MoveChip({
       onClick={onSelect}
       title={move.quality ? QUALITY_LABEL[move.quality] : "لم تُحلل هذه النقلة"}
       className={`flex-1 text-start px-2 py-1 rounded transition-colors ${
-        selected ? "bg-[#1F2229]" : "hover:bg-[#1A1B1F]"
+        selected ? "bg-[#F5F1EA]" : "hover:bg-[#F5F1EA]"
       }`}
       style={{
         borderInlineStartWidth: 3,

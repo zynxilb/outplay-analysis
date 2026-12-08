@@ -47,12 +47,12 @@ export function QualityBreakdown({
   if (visible.length === 0) return null;
 
   return (
-    <div className="bg-[#16171B] border border-[#1F2229] p-3 space-y-2">
+    <div className="bg-white border border-[#E8E1D5] rounded-2xl shadow-sm p-3 space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-[#8B8F98] uppercase tracking-wide">
+        <h3 className="text-xs font-semibold text-[#6B6357] uppercase tracking-wide">
           ملخص الجودة
         </h3>
-        <span className="text-xs text-[#6D6D75]">
+        <span className="text-xs text-[#8E8578]">
           {moves.length} نقلة
         </span>
       </div>
