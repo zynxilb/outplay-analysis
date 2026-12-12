@@ -19,6 +19,7 @@ import { QUALITY_META } from "./quality";
 import { playChessTone } from "./audio";
 import { buildTimelineFromGame, type ComputedPly } from "./timeline";
 import { QualityBreakdown } from "../QualityBreakdown";
+import { resolveCoachText, NEUTRAL_BADGE_LABEL } from "./quality-commentary";
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 const RANKS = ["8", "7", "6", "5", "4", "3", "2", "1"] as const;
@@ -169,15 +170,12 @@ export function AnalysisViewPro({
     }
     const meta = activePly.quality ? QUALITY_META[activePly.quality] : null;
     return {
-      badgeLabel: meta ? meta.labelAr : "لم تُحلل",
+      badgeLabel: meta ? meta.labelAr : NEUTRAL_BADGE_LABEL,
       badgeClasses: meta ? meta.pillClasses : "bg-white/5 text-zinc-400 border-[#E8E1D5]",
       movePrefix: `${activePly.moveNumber}${activePly.color === "w" ? "." : "..."}`,
       moveSan: activePly.san,
       evalLabel: activePly.evalLabel,
-      coachText: activePly.quality
-        ? activePly.explanationAr ||
-          "لا يوجد شرح متاح لهذه النقلة من بين القوالب المعتمدة."
-        : "لم تُحلل هذه النقلة — لا يمكن عرض تصنيف أو شرح.",
+      coachText: resolveCoachText(activePly.explanationAr, activePly.quality),
     };
   }, [activePly, refutationStep]);
 
@@ -283,7 +281,7 @@ export function AnalysisViewPro({
             )}
           </div>
           <p className="text-[11px] text-[#8E8578] px-1">
-            بعض النقلات غير مغطاة في قاعدة Lichess السحابية — تظهر كـ "لم تُحلل" بدلاً من تصنيف قد يكون مضللاً.
+            بعض النقلات غير مغطاة في قاعدة Lichess السحابية — تظهر بحالة «{NEUTRAL_BADGE_LABEL}» بدلًا من تصنيف قد يكون مضللًا.
           </p>
         </div>
       )}
@@ -501,8 +499,8 @@ export function AnalysisViewPro({
                         data-quality={wMove.quality ?? "unanalyzed"}
                         data-san={wMove.san}
                         onClick={() => goToPly(wMove.plyIndex)}
-                        title={wMove.quality ? QUALITY_META[wMove.quality].labelAr : "لم تُحلل هذه النقلة"}
-                        aria-label={wMove.quality ? QUALITY_META[wMove.quality].labelAr : "لم تُحلل هذه النقلة"}
+                        title={wMove.quality ? QUALITY_META[wMove.quality].labelAr : NEUTRAL_BADGE_LABEL}
+                        aria-label={wMove.quality ? QUALITY_META[wMove.quality].labelAr : NEUTRAL_BADGE_LABEL}
                         className={`flex items-center gap-1.5 px-2 py-1 rounded text-left transition-colors ${
                           wMove.plyIndex === currentPly
                             ? "bg-[#D84040]/20 border border-[#D84040]"
@@ -523,8 +521,8 @@ export function AnalysisViewPro({
                         data-quality={bMove.quality ?? "unanalyzed"}
                         data-san={bMove.san}
                         onClick={() => goToPly(bMove.plyIndex)}
-                        title={bMove.quality ? QUALITY_META[bMove.quality].labelAr : "لم تُحلل هذه النقلة"}
-                        aria-label={bMove.quality ? QUALITY_META[bMove.quality].labelAr : "لم تُحلل هذه النقلة"}
+                        title={bMove.quality ? QUALITY_META[bMove.quality].labelAr : NEUTRAL_BADGE_LABEL}
+                        aria-label={bMove.quality ? QUALITY_META[bMove.quality].labelAr : NEUTRAL_BADGE_LABEL}
                         className={`flex items-center gap-1.5 px-2 py-1 rounded text-left transition-colors ${
                           bMove.plyIndex === currentPly
                             ? "bg-[#D84040]/20 border border-[#D84040]"
@@ -630,8 +628,8 @@ export function AnalysisViewPro({
               <button
                 key={ply.plyIndex}
                 onClick={() => goToPly(ply.plyIndex)}
-                title={ply.quality ? QUALITY_META[ply.quality].labelAr : "لم تُحلل هذه النقلة"}
-                aria-label={ply.quality ? QUALITY_META[ply.quality].labelAr : "لم تُحلل هذه النقلة"}
+                title={ply.quality ? QUALITY_META[ply.quality].labelAr : NEUTRAL_BADGE_LABEL}
+                aria-label={ply.quality ? QUALITY_META[ply.quality].labelAr : NEUTRAL_BADGE_LABEL}
                 className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono transition-colors ${
                   ply.plyIndex === currentPly
                     ? "bg-[#D84040]/20 border border-[#D84040] text-white"

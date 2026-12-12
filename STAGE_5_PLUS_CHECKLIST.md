@@ -125,3 +125,34 @@ Any new fact MUST satisfy:
 - Evidence-first review of commits 76db029 and ba0cfe4.
 - Stage 8 certification at 2a9e35f.
 - Deployed smoke test result (Vercel + pxxlspace, 33/33 plies, Nxb5=best, Bxd7+=best, ~7s).
+
+
+## Presentation Policy Amendment (2026-12-09)
+
+**A move can have a quality rating without having a causal explanation.**
+That is not a failure.
+
+Two presentation layers (strictly separate):
+1. Causal explanation — evidence-graph fact. Templates unchanged.
+2. Quality commentary — presentation only, in
+   `components/analyze/pro/quality-commentary.ts`. Does NOT enter
+   the evidence graph, does NOT create a `TemplateId`.
+
+Display priority (`resolveCoachText`):
+1. Causal (`explanationAr` non-empty)
+2. Quality commentary
+3. `NEUTRAL_UNAVAILABLE` (quality === null)
+4. Empty (brilliant, book — badge only)
+
+Approved strings: best/excellent/good/inaccuracy/mistake/blunder as per
+table in resolveCoachText. Brilliant & book → empty. Null →
+`لا يتوفر تصنيف موثوق لهذه النقلة.`
+
+Badge when null: `غير مصنّفة` (replaces misleading `لم تُحلل`).
+
+Removed from coach text:
+- `لا يوجد شرح متاح لهذه النقلة من بين القوالب المعتمدة.`
+- `لم تُحلل هذه النقلة — لا يمكن عرض تصنيف أو شرح.`
+
+Resolved: 6 occurrences of `"لم تُحلل هذه النقلة"` in title/aria-label
+of move-list buttons are replaced with `NEUTRAL_BADGE_LABEL`.
