@@ -15,6 +15,7 @@
 //   - Search reuse: position N's post-search = position N+1's pre-search.
 
 import { Chess } from "chess.js";
+import type { ImportWarning } from "./core/types.ts";
 import type {
   AnalysisConfig,
   AnalyzedGame,
@@ -624,6 +625,7 @@ export async function analyzeGame(
     return {
       pgn, status, failures, roots, pvs, moves,
       explanations, localizedExplanations, refutations, config,
+      importWarnings: replay.warnings,
     };
   } finally {
     if (ownsEngine) {
@@ -636,6 +638,7 @@ function emptyResult(
   pgn: string,
   config: AnalysisConfig,
   failures: AnalysisFailure[],
+  importWarnings: readonly ImportWarning[] = [],
 ): AnalyzedGame {
   return {
     pgn,
@@ -648,5 +651,6 @@ function emptyResult(
     localizedExplanations: new Map(),
     refutations: new Map(),
     config,
+    importWarnings,
   };
 }

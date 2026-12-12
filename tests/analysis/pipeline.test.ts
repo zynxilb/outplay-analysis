@@ -818,3 +818,48 @@ test("makeExplainedOutput_passes_validatePlannedExplanation", () => {
   const graph = makeValidGraph(33);
   assert.doesNotThrow(() => validatePlannedExplanation(out.primary, graph));
 });
+
+
+// ─── Multi-game import warning ──────────────────────────
+test("multi-game PGN sets importWarnings without affecting analysis status", async () => {
+  const singlePgn = `[Event "Single"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+
+1. e4 e5 2. Nf3 Nc6 *`;
+
+  const multiPgn = `[Event "First"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+
+1. e4 e5 (1... c5) *
+
+[Event "Second"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+
+1. Nf3 d5 *`;
+
+  const singleEngine = new MockEngine();
+  const multiEngine = new MockEngine();
+  const single = await analyzeGame(singlePgn, CONFIG, { engine: singleEngine });
+  const multi = await analyzeGame(multiPgn, CONFIG, { engine: multiEngine });
+
+  assert.deepEqual(single.importWarnings ?? [], []);
+  assert.deepEqual(multi.importWarnings ?? [], ["MULTI_GAME_TRUNCATED"]);
+  assert.equal(single.status, multi.status);
+  assert.equal(single.failures.filter(f => f.stage === "pgn_parse").length, 0);
+  assert.equal(multi.failures.filter(f => f.stage === "pgn_parse").length, 0);
+});

@@ -481,6 +481,8 @@ export interface AnalysisFailure {
 
 export type AnalysisStatus = "complete" | "partial";
 
+export type ImportWarning = "MULTI_GAME_TRUNCATED";
+
 export interface AnalyzedGame {
   readonly pgn: string;
   /** "complete" = all moves classified. "partial" = some failed. */
@@ -500,6 +502,7 @@ export interface AnalyzedGame {
   readonly localizedExplanations: ReadonlyMap<number, LocalizedExplanation>;
   readonly refutations: ReadonlyMap<number, RefutationLine>;
   readonly config: AnalysisConfig;
+  readonly importWarnings?: readonly ImportWarning[];
 }
 
 // ─── Configuration ────────────────────────────────────

@@ -3,6 +3,8 @@
 // evidence against the actual game without a circular import.
 
 import { Chess } from "chess.js";
+import { findSecondGameStart } from "./pgn-boundary-scanner.ts";
+import type { ImportWarning } from "./core/types.ts";
 
 export interface ReplayPosition {
   readonly ply: number;
@@ -15,12 +17,19 @@ export interface ReplayPosition {
 export interface ReplayResult {
   readonly positions: readonly ReplayPosition[];
   readonly headers: Readonly<Record<string, string>>;
+  readonly warnings: readonly ImportWarning[];
 }
 
 export function replayPgn(pgn: string): ReplayResult {
+  const warnings: ImportWarning[] = [];
+  const secondGameOffset = findSecondGameStart(pgn);
+  const effectivePgn =
+    secondGameOffset === -1 ? pgn : pgn.slice(0, secondGameOffset).trimEnd();
+  if (secondGameOffset !== -1) warnings.push("MULTI_GAME_TRUNCATED");
+
   const chess = new Chess();
   try {
-    chess.loadPgn(pgn);
+    chess.loadPgn(effectivePgn);
   } catch (e) {
     throw new Error(
       `PGN parse failed: ${e instanceof Error ? e.message : String(e)}`,
@@ -60,5 +69,5 @@ export function replayPgn(pgn: string): ReplayResult {
     });
   }
 
-  return { positions, headers: headers as Record<string, string> };
+  return { positions, headers: headers as Record<string, string>, warnings };
 }

@@ -126,7 +126,18 @@ export default function AnalyzePage() {
         )}
 
         {phase.kind === "review" && (
-          <AnalysisViewPro game={phase.game} pgn={phase.pgn} onReset={reset} />
+          <>
+            {phase.game.importWarnings?.includes("MULTI_GAME_TRUNCATED") && (
+              <div
+                dir="rtl"
+                role="status"
+                className="max-w-5xl mx-auto mt-3 px-4 py-2 text-sm text-[#2C2A26] bg-[#FFF8E1] border border-[#F5D76E] rounded-md"
+              >
+                تم تحميل المباراة الأولى فقط — الملف يحتوي على أكثر من مباراة.
+              </div>
+            )}
+            <AnalysisViewPro game={phase.game} pgn={phase.pgn} onReset={reset} />
+          </>
         )}
 
         {phase.kind === "error" && (
