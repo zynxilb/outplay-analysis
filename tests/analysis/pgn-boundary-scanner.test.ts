@@ -191,3 +191,25 @@ test("S16 indented percent line is not an escape line", () => {
   assert.notEqual(offset, -1);
   assert.ok(pgn.slice(offset).startsWith('[Event "Second"]'));
 });
+
+
+test("S15b positive matrix: every terminator × {space, LF, CRLF}", () => {
+  const terminators = ["*", "1-0", "0-1", "1/2-1/2"];
+  const separators: Array<[string, string]> = [
+    ["space", " "],
+    ["LF", "\n"],
+    ["CRLF", "\r\n"],
+  ];
+
+  for (const marker of terminators) {
+    for (const [name, sep] of separators) {
+      const pgn = `1. e4 e5 ${marker}${sep}[Event "Second"]${sep}1. Nf3 d5 *`;
+      const offset = findSecondGameStart(pgn);
+      assert.notEqual(offset, -1, `marker=${marker} sep=${name} must produce a boundary`);
+      assert.ok(
+        pgn.slice(offset).startsWith('[Event "Second"]'),
+        `marker=${marker} sep=${name} offset must land on second header`,
+      );
+    }
+  }
+});
