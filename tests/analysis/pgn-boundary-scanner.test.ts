@@ -160,3 +160,34 @@ test("S14 ) inside brace comment does not close variation", () => {
   assert.notEqual(offset, -1);
   assert.ok(pgn.slice(offset).startsWith('[Event "Second"]'));
 });
+
+
+test("S15 termination requires whitespace before a second tag pair", () => {
+  for (const marker of ["*", "1-0", "0-1", "1/2-1/2"]) {
+    const adjacent = `1. e4 e5 ${marker}[Event "Second"]\r\n1. Nf3 d5 *`;
+    assert.equal(findSecondGameStart(adjacent), -1, `marker ${marker} must not accept an adjacent tag pair`);
+  }
+
+  const sameLineWhitespace = `1. e4 e5 * [Event "Second"]\r\n1. Nf3 d5 *`;
+  const sameLineOffset = findSecondGameStart(sameLineWhitespace);
+  assert.notEqual(sameLineOffset, -1);
+  assert.ok(sameLineWhitespace.slice(sameLineOffset).startsWith('[Event "Second"]'));
+
+  const crlfBoundary = `1. e4 e5 *\r\n[Event "Second"]\r\n1. Nf3 d5 *`;
+  const crlfOffset = findSecondGameStart(crlfBoundary);
+  assert.notEqual(crlfOffset, -1);
+  assert.ok(crlfBoundary.slice(crlfOffset).startsWith('[Event "Second"]'));
+});
+
+test("S16 indented percent line is not an escape line", () => {
+  const pgn = `1. e4 e5 *
+(1. d4
+  % an indented line ) must close the variation
+[Event "decoy"]
+1... d5 *
+[Event "Second"]
+1. Nf3 d5 *`;
+  const offset = findSecondGameStart(pgn);
+  assert.notEqual(offset, -1);
+  assert.ok(pgn.slice(offset).startsWith('[Event "Second"]'));
+});

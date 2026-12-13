@@ -16,12 +16,12 @@ export function findSecondGameStart(pgn: string): number {
   let sawGameTermination = false;
   let tokenStart = -1;
 
-  function flushToken(end: number): void {
+  function flushToken(end: number, allowTagPairAfterWhitespace = false): void {
     if (tokenStart !== -1) {
       const token = pgn.slice(tokenStart, end);
       if (TERMINATORS.has(token)) {
         sawGameTermination = true;
-        canStartTagPair = true;
+        if (allowTagPairAfterWhitespace) canStartTagPair = true;
       }
       tokenStart = -1;
     }
@@ -31,7 +31,7 @@ export function findSecondGameStart(pgn: string): number {
     const c = pgn[i];
 
     if (c === "\r" || c === "\n") {
-      flushToken(i);
+      flushToken(i, true);
       i += c === "\r" && pgn[i + 1] === "\n" ? 2 : 1;
       atLineStart = true;
       inSemi = false;
@@ -62,7 +62,12 @@ export function findSecondGameStart(pgn: string): number {
 
     if (atLineStart && c === "%") { escapeLine = true; atLineStart = false; i++; continue; }
 
-    if (c === " " || c === "\t") { flushToken(i); i++; continue; }
+    if (c === " " || c === "\t") {
+      flushToken(i, true);
+      atLineStart = false;
+      i++;
+      continue;
+    }
 
     if (c === "{") { flushToken(i); inBrace = true; atLineStart = false; i++; continue; }
     if (c === ";") { flushToken(i); inSemi = true; atLineStart = false; i++; continue; }

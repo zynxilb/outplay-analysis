@@ -863,3 +863,23 @@ test("multi-game PGN sets importWarnings without affecting analysis status", asy
   assert.equal(single.failures.filter(f => f.stage === "pgn_parse").length, 0);
   assert.equal(multi.failures.filter(f => f.stage === "pgn_parse").length, 0);
 });
+
+
+test("engine initialization failure preserves multi-game import warning", async () => {
+  const multiPgn = `${OPERA_PGN}
+
+[Event "Second"]
+
+1. e4 e5 *`;
+
+  const engine = new MockEngine();
+  engine.initialize = async () => {
+    throw new Error("Forced initialization failure");
+  };
+
+  const result = await analyzeGame(multiPgn, CONFIG, { engine });
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.importWarnings ?? [], ["MULTI_GAME_TRUNCATED"]);
+  assert.ok(result.failures.some(f => f.stage === "search" && /initialize failed/i.test(f.reason)));
+  assert.equal(result.failures.filter(f => f.stage === "pgn_parse").length, 0);
+});

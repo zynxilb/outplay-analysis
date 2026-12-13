@@ -306,7 +306,7 @@ export async function analyzeGame(
       stage: "search", failureKind: null,
       reason: `Engine initialize failed: ${e instanceof Error ? e.message : String(e)}`,
     });
-    return emptyResult(pgn, config, failures);
+    return emptyResult(pgn, config, failures, replay.warnings);
   }
 
   try {
