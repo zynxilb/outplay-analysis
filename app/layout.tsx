@@ -17,8 +17,22 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Outplay — تحليل الشطرنج بالعربي",
-  description: "تحليل شطرنج مبني على الدليل. بدون هلوسة. بالعربي.",
+  title: "Outplay — Where Chess Lives | تحليل الشطرنج بالعربي",
+  description:
+    "Outplay مساحة شطرنج عربية تبدأ بتحليل المباريات وفهم النقلات، وتتوسع خطوة بخطوة نحو اللعب والتعلّم والمجتمع.",
+  applicationName: "Outplay",
+  openGraph: {
+    title: "Outplay — Where Chess Lives",
+    description:
+      "تحليل شطرنج بالعربية مبني على الدليل. ابدأ بمباراتك، وافهم كل نقلة.",
+    locale: "ar_EG",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Outplay — Where Chess Lives",
+    description: "مساحة شطرنج عربية تبدأ من فهم كل نقلة.",
+  },
 };
 
 export const viewport: Viewport = {
@@ -39,9 +53,7 @@ export default function RootLayout({
       dir="rtl"
       className={`${cairo.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-[#FAF7F2] text-[#2C2A26] antialiased">
-        {children}
-      </body>
+      <body className="bg-[#FAF7F2] text-[#2C2A26] antialiased">{children}</body>
     </html>
   );
 }
