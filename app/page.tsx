@@ -171,7 +171,7 @@ function BoardPreview() {
         <span className="showcase-index">01 — 04</span>
       </div>
 
-      <div className="landing-board-wrap">
+      <div className="landing-board-wrap" dir="ltr">
         <div
           className="landing-board"
           role="img"
@@ -240,6 +240,7 @@ function SectionHeading({
 export default function Home() {
   return (
     <main className="landing-page" dir="rtl">
+      <a className="landing-skip-link" href="#top">تخطَّ إلى المحتوى</a>
       <header className="landing-header">
         <div className="landing-container landing-header-inner">
           <Brand />
